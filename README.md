@@ -23,7 +23,7 @@ Le plugin est aussi une mod : une bande au-dessus de la saisie montre la consomm
 
 Une interview qui éprouve un plan, une spec ou une conception : une question à la fois, chacune avec une recommandation, jusqu'à une compréhension partagée.
 
-Ce qui en sort est déposé dans Specter (contraintes, options écartées, constats, décisions) par son serveur MCP. Sans le MCP Specter, l'interview fonctionne, mais rien n'est déposé : le skill rend la matière dans son message de fin. Dans un dépôt qui tient un journal de décisions (`docs/decisions.md`), une décision durable y va par une PR plutôt que dans Specter.
+Ce qui en sort est écrit dans la spec Specter par son serveur MCP (problème, approche, critères, refus, contraintes, questions ouvertes, options écartées, constats), en proposition qu'un humain approuve. Sans le MCP Specter, l'interview fonctionne, mais rien n'est déposé : le skill rend la matière dans son message de fin. Dans un dépôt qui tient un journal de décisions (`docs/decisions.md`), une décision durable y va par une PR plutôt que dans Specter.
 
 ## Développer
 

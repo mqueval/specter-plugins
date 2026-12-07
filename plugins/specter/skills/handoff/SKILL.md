@@ -114,7 +114,9 @@ Ce qui n'entre pas :
   pas ;
 - un accord périmé ou à usage unique : il ne vaut pas pour la session suivante, et la
   note ne doit pas le faire passer pour acquis. Un silence de l'utilisateur n'est pas un
-  accord : écris « sans réponse ».
+  accord : écris « sans réponse » ;
+- un choix qu'une spec écrite par un agent porte sans que l'utilisateur l'ait validé, présenté
+  comme une décision : écris « la spec dit », jamais « décidé ».
 
 Vise une page : autour de 800 mots, 1 200 pour une session qui en orchestre d'autres.
 C'est un repère, pas un plafond : un fait qui passe le test reste, même au-delà ; une
@@ -231,6 +233,10 @@ vrai nom du fichier pour qu'elle se copie telle quelle :
 ```
 Lis ~/.claude/handoff/<fichier>.md et exécute la prochaine action.
 ```
+
+Si quelque chose attend l'utilisateur (une fusion, un texte à valider, une approbation), la
+seconde ligne devient : « Lis ~/.claude/handoff/<fichier>.md, vérifie ce qui attendait
+l'utilisateur, puis exécute la prochaine action. »
 
 Ne propose pas `/compact` : un résumé reformule et tronque, la note doit arriver intacte.
 
