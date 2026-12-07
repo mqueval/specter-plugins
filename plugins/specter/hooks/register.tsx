@@ -19,7 +19,8 @@ const GABARIT =
   "exécutable telle quelle) ; Ce qui n'est pas fait (nommé et compté, chaque blocage avec ce qui a été tenté, ce " +
   "qui attend l'utilisateur marqué comme tel) ; Objectif (le but et le renvoi vers la spec ou le ticket) ; État " +
   "prouvé (la commande exacte et sa sortie réelle ; sans preuve, c'est « pas fait ») ; Décisions, et pourquoi " +
-  "(les mots de l'utilisateur entre guillemets, sinon « choix de Claude ») ; Impasses (avec le message " +
+  "(les mots de l'utilisateur entre guillemets, sinon « choix de Claude » ; un silence s'écrit « sans réponse », " +
+  "un choix de spec qu'il n'a pas validé « la spec dit ») ; Impasses (avec le message " +
   "d'erreur) ; Environnement (worktree, branche, PR, sous-sessions).";
 
 const kilo = (tokens: number) => `${Math.round(tokens / 1000)} k`;
