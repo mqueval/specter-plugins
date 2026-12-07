@@ -1,26 +1,25 @@
 # specter-plugins
 
-Plugins Claude Code de [Specter](https://github.com/mqueval/specter), publiés en marketplace.
+Le plugin Claude Code de Specter, publié en marketplace.
 
 ## Installer
 
 ```bash
 claude plugin marketplace add mqueval/specter-plugins
-claude plugin install handoff@specter
-claude plugin install grilling@specter
+claude plugin install specter@specter
 ```
 
-## Les plugins
+## Ce qu'il apporte
 
-### handoff
+### `/specter:handoff`
 
-Fige le travail en cours dans une note de reprise courte et triée, qui remplace la compaction : `/handoff`, puis `/clear`, puis reprise depuis la note (`~/.claude/handoff/`).
+Fige le travail en cours dans une note de reprise courte et triée, qui remplace la compaction : `/specter:handoff`, puis `/clear`, puis reprise depuis la note (`~/.claude/handoff/`).
 
-Le plugin est aussi une mod : une bande au-dessus de la saisie montre la consommation de la semaine face au rythme, le cache et son heure d'expiration, et demande le handoff passé le seuil de contexte. Les chiffres se règlent par `claude plugin configure handoff` (seuil, plafond, bascule, cache).
+Le plugin est aussi une mod : une bande au-dessus de la saisie montre la consommation de la semaine face au rythme, le cache et son heure d'expiration, et demande le handoff passé le seuil de contexte. Les chiffres se règlent par `claude plugin configure specter` (seuil, plafond, bascule, cache).
 
 À froid, `skills/handoff/digest.py` condense un transcript `.jsonl` ; il demande `python3`.
 
-### grilling
+### `/specter:grilling`
 
 Une interview qui éprouve un plan, une spec ou une conception : une question à la fois, chacune avec une recommandation, jusqu'à une compréhension partagée.
 
@@ -30,7 +29,7 @@ Ce qui en sort est déposé dans Specter (contraintes, options écartées, const
 
 ```bash
 claude plugin validate .
-claude plugin test plugins/handoff
+claude plugin test plugins/specter
 ```
 
 ## Licence

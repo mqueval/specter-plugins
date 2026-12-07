@@ -1,17 +1,14 @@
 {
   "name": "specter",
-  "owner": { "name": "Specter" },
-  "description": "Plugins Claude Code de Specter : la note de reprise qui remplace la compaction, et l'interview qui éprouve un plan.",
+  "owner": {
+    "name": "Specter"
+  },
+  "description": "Le plugin Claude Code de Specter : la note de reprise qui remplace la compaction, et l'interview qui éprouve un plan.",
   "plugins": [
     {
-      "name": "handoff",
-      "source": "./plugins/handoff",
-      "description": "Note de reprise qui remplace la compaction (/handoff), et bande au-dessus de la saisie : la semaine face au rythme, le cache et son heure de fin, le handoff demandé au seuil, au palier et au plafond."
-    },
-    {
-      "name": "grilling",
-      "source": "./plugins/grilling",
-      "description": "Interview qui éprouve un plan, une spec ou une conception, une question à la fois avec une recommandation ; dépose ce qui en sort dans Specter et le journal de décisions du dépôt."
+      "name": "specter",
+      "source": "./plugins/specter",
+      "description": "/specter:handoff, la note de reprise qui remplace la compaction, avec sa bande au-dessus de la saisie ; /specter:grilling, l'interview qui éprouve un plan et dépose ce qui en sort dans Specter."
     }
   ]
 }

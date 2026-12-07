@@ -1,6 +1,0 @@
-{
-  "name": "grilling",
-  "version": "0.1.0",
-  "author": { "name": "Specter" },
-  "description": "Interview qui éprouve un plan, une spec ou une conception, une question à la fois avec une recommandation ; dépose ce qui en sort dans Specter, et les décisions durables dans le journal de décisions du dépôt."
-}

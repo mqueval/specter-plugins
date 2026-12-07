@@ -3,10 +3,10 @@ import type { Register, SessionRateLimit, ToolCallInput } from 'claude-code';
 
 import type { Usage, Week } from '../types';
 
-const usage = atom({ plugin: 'handoff', key: 'usage' } as const, null);
-const week = atom({ plugin: 'handoff', key: 'week' } as const, null);
-const palier = atom({ plugin: 'handoff', key: 'palier' } as const, null);
-const cache = atom({ plugin: 'handoff', key: 'cache' } as const, null);
+const usage = atom({ plugin: 'specter', key: 'usage' } as const, null);
+const week = atom({ plugin: 'specter', key: 'week' } as const, null);
+const palier = atom({ plugin: 'specter', key: 'palier' } as const, null);
+const cache = atom({ plugin: 'specter', key: 'cache' } as const, null);
 
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 

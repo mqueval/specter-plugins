@@ -5,8 +5,8 @@ argument-hint: [slug court, ex. import-csv-clients | transcript .jsonl]
 ---
 
 Ce skill produit **une note, et les fichiers qu'elle cite**. Il ne propose aucun item,
-n'écrit ni dans Specter, ni dans Linear, ni dans la mémoire : la récolte en items est le
-travail de `/harvest`. Ici, tout l'effort va au tri.
+n'écrit ni dans Specter, ni dans Linear, ni dans la mémoire : la récolte en items est un
+autre travail. Ici, tout l'effort va au tri.
 
 Chaque appel d'outil relit toute la session, et le cache expire après une heure sans
 appel : plus le contexte est plein, plus un appel de trop coûte. Les lectures partent
@@ -27,9 +27,9 @@ Au-dessus du champ de saisie, elle affiche :
 Elle demande le handoff quand un palier tombe passé le seuil (une PR ouverte par
 `gh pr create` ou envoyée en fusion par `gh pr merge`) et à chaque message passé le
 plafond. Une compaction automatique suit le gabarit de la note ; un `/compact` saisi à la
-main, non. Ses chiffres sont les réglages du plugin (seuil, plafond, bascule, cache,
+main, non. Ses chiffres sont les réglages du plugin `specter` (seuil, plafond, bascule, cache,
 `.claude-plugin/plugin.json`) ; ses tests se lancent par `claude plugin test
-plugins/handoff` à la racine du dépôt `specter-plugins`.
+plugins/specter` à la racine du dépôt `specter-plugins`.
 
 ## Choisir le mode
 

@@ -8,6 +8,6 @@ export type Cache = { since: number; now: number };
 
 declare module 'claude-code' {
   interface PluginState {
-    handoff: { usage: Usage | null; week: Week | null; palier: string | null; cache: Cache | null };
+    specter: { usage: Usage | null; week: Week | null; palier: string | null; cache: Cache | null };
   }
 }

@@ -3,7 +3,7 @@ import type { On, SessionRateLimit } from 'claude-code';
 import { expect, mock, test } from 'claude-code/testing';
 
 const BAND = {
-  plugin: 'handoff',
+  plugin: 'specter',
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
