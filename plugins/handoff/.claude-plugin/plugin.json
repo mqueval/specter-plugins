@@ -1,0 +1,33 @@
+{
+  "name": "handoff",
+  "version": "0.1.0",
+  "author": { "name": "Specter" },
+  "description": "La semaine en marge ou en avance sur le rythme, le cache et son heure de fin ; handoff dit au seuil, demandé au palier et au plafond ; compaction au gabarit de la note.",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "seuil": {
+      "type": "number",
+      "title": "Seuil",
+      "description": "Contexte, en jetons, à partir duquel le handoff se fait au prochain palier.",
+      "default": 200000
+    },
+    "plafond": {
+      "type": "number",
+      "title": "Plafond",
+      "description": "Contexte, en jetons, à partir duquel le handoff s'impose où qu'on en soit.",
+      "default": 300000
+    },
+    "bascule": {
+      "type": "number",
+      "title": "Bascule",
+      "description": "Avance, en pour cent du quota, de la consommation projetée en fin de semaine qui met la jauge en orange et le dit une fois.",
+      "default": 10
+    },
+    "cache": {
+      "type": "number",
+      "title": "Cache",
+      "description": "Minutes sans échange après lesquelles le cache de la conversation expire.",
+      "default": 60
+    }
+  }
+}

@@ -1,0 +1,84 @@
+---
+name: grilling
+description: Interroge l'utilisateur sans relâche sur un plan, une spec ou une conception, une question à la fois avec une recommandation, jusqu'à une compréhension partagée ; dépose ce qui en sort dans Specter, et une décision durable dans le journal de décisions du dépôt (`docs/decisions.md`) par une PR, ou dans Specter si le dépôt n'en tient pas. À utiliser pour éprouver un plan avant de construire, ou sur « grill », « grilling », « cuisine-moi », « challenge le plan », « passe la spec au grill ».
+argument-hint: [SPEC-n ou sujet]
+---
+
+Une interview produit de la compréhension, pas des fichiers. Ne crée ni ne modifie aucun
+fichier du dépôt où tourne la session, hors son journal de décisions (`docs/decisions.md`, s'il en tient un) et la garde d'une décision :
+rien ne l'empêche, la règle tient parce que tu la tiens. Les autres écritures sont les dépôts
+Specter décrits plus bas.
+
+## Avant la première question
+
+1. **Lire la source.** La spec (`spec_get`), le journal de décisions du dépôt (`docs/decisions.md`) ou `decision_list`, le cahier des
+   charges ou le document que l'utilisateur désigne, le code concerné. Ce que la source tranche ne
+   se demande pas : on le cite. Quand une source en contredit une autre, celle qui fait foi
+   l'emporte (le cahier des charges sur le classeur, les gabarits et le front) et l'autre est
+   signalée à corriger, pas mise en question.
+   Un document Claude Docs ne se lit pas par les outils : demander le passage collé.
+2. **L'état de l'art pour toute question de structure** (modèle de données, cycle de vie,
+   identité, droits) : chercher, en plusieurs requêtes dans le même tour, comment 4 à 6
+   grands acteurs font, présenter un tableau sourcé et le modèle qui en sort, en séparant
+   ce que disent les sources de ce qu'on en déduit. Ne demander ensuite que ce que l'état
+   de l'art ne tranche pas : nos cas propres.
+3. **Dresser l'arbre.** Lister les décisions ouvertes et leurs dépendances, l'annoncer en
+   quelques lignes (thèmes dans l'ordre où ils seront traités), puis commencer par celles
+   dont les autres dépendent.
+
+Un plan déjà validé ne se rouvre pas : un fait nouveau se rapporte comme constat, avec sa
+source, et c'est l'utilisateur qui décide de rouvrir.
+
+## Chaque question
+
+- **Une seule à la fois**, et attendre la réponse. Plusieurs questions d'un coup noient.
+- **Avec ta recommandation et sa raison**, en une ou deux phrases. Quand les options sont
+  discrètes, `AskUserQuestion`, la recommandée en premier.
+- **L'option explicite d'abord** : celle où la règle se lit dans le fichier, la base ou
+  l'écran. Une déduction, une protection automatique, un champ caché ou un compteur se
+  présente en alternative, avec son coût, jamais par défaut.
+- **Le métier avant les volumes** : poser les entités telles que le client les vit. Les
+  chiffres de production vérifient et servent à la reprise ; ils ne retirent jamais une
+  entité métier.
+- **Ce que le code ou une commande en lecture peut dire, va le lire** au lieu de demander.
+- Une recommandation dont l'argument tombe se retire en le disant, puis on repart du métier :
+  ne pas osciller.
+- Une remarque sans verbe d'action est un constat : la reformuler en une ligne et continuer.
+
+On s'arrête quand les questions restantes ne changeraient plus ce qu'on construit.
+
+## Dépôts : une interview qui ne laisse rien de relisible n'a pas eu lieu
+
+Le transcript meurt avec la session. Déposer **par lot, à la fin de chaque thème**, pas après
+chaque question : une poignée d'appels de quelques lignes.
+
+| Ce que l'interview a produit           | Écrire avec                                                     | Relire avec                       |
+| -------------------------------------- | --------------------------------------------------------------- | --------------------------------- |
+| Une contrainte découverte              | `spec_item_add`, `collection: constraints`                      | `spec_get`                        |
+| Une option pesée et écartée            | `spec_item_add`, `collection: tradeoffs`                        | `spec_get`                        |
+| Une décision durable                   | une ligne du journal de décisions par une PR ; sans journal, `decision_propose` | le journal sur `main` ; `decision_list` |
+| Un défaut du code que cette ligne modifie | `spec_finding_save`                                          | `spec_finding_list`               |
+| Un fait ou une découverte sur le système | `feedback_save`, kind `evidence`, `originSpecId` = la spec, `source` | `feedback_list`             |
+
+- **Finding ou evidence** : un finding est un défaut du code que CETTE ligne modifie,
+  corrigeable sur sa branche. Tout le reste (un fait, une lecture du système, un défaut d'un
+  autre dépôt) est une evidence. Le tableau d'état de l'art en est une.
+- **Une décision** est un choix qui vaudra au-delà de cette spec. Dans un dépôt à journal :
+  une ligne au format de l'en-tête du journal, finie par sa garde. La garde existe déjà, ou la PR ajoute les tests en
+  attente (`it.todo`) qui écrivent ses critères, et la ligne dit « Preuve à venir ». Une
+  décision remplacée se réécrit sur place. La suite qui garde le journal verte (la commande
+  que le dépôt documente pour ses tests d'architecture), puis une PR vers `main`,
+  qu'approuve un propriétaire du chemin (`.github/CODEOWNERS`).
+  La contrainte de la spec qui en découle renvoie à la ligne par son titre.
+- **Où va une décision** : le dépôt tient un journal de décisions (`docs/decisions.md`) → une
+  ligne du journal par une PR, comme ci-dessus, et rien vers Specter : ni `decision_propose`, ni
+  `decision_accept`. Sans journal → `decision_propose` dans Specter, relu par `decision_list`
+  ou `decision_find`. Ne jamais écrire la même décision aux deux endroits.
+- `note_add` seulement pour ce qui appartient à une autre entité, pas en substitut ; une note se
+  relit par `note_list` et par le `_get` de son entité.
+
+## Pour conclure
+
+Faire la passe de dépôt, puis dire ce qui a été écrit (libellés, slugs, lignes du journal et
+PR), pour que l'utilisateur le vérifie en un `spec_get` et dans la PR. Sans spec où écrire, le
+dire et rendre la matière dans le message de fin : ne pas inventer de spec pour avoir où la mettre.
