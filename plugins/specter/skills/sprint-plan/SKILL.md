@@ -27,6 +27,10 @@ Deux autres contrôles précèdent l'écriture :
   sans preuve est refusée, avec le nom de ce critère, et `story_plan` n'est pas appelé. Chaque
   story écrite porte dans son corps une section « Preuve », critère par critère.
 
+**Les règles du projet** : quand le protocole de story du projet (la section
+`## Protocole de story` de son `docs/workflow.md`) porte une rubrique « Découpage », le skill
+applique ses règles en plus des siennes. Il ne lit rien d'autre de ce fichier.
+
 **Entrée** : la spec se lit dans Specter, jamais dans un fichier. Nommée à l'invocation
 (« sprint plan SPEC-42 »), elle se charge par `spec_get`. Sans nom, le skill liste les specs
 cadrées du projet et demande laquelle découper.

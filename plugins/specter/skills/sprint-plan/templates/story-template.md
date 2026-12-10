@@ -50,3 +50,5 @@ created: {{date}}
 
 - {{Note 1}}
 - {{Note 2}}
+
+{{Les sections que la rubrique « Découpage » du protocole de story du projet ajoute au corps, s'il y en a, à la place qu'elle leur donne, sinon ici.}}

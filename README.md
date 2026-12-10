@@ -33,6 +33,8 @@ Découpe une spec Specter en stories verticales et autonomes : `/specter:sprint-
 
 Le plan se présente et attend le « ok » de l'utilisateur. Il s'écrit ensuite dans Specter par `story_plan`, en proposition qu'un humain approuve, sans aucun fichier sur le disque. Le corps de chaque story porte une section « Preuve », critère par critère. Une story dont un critère ne nomme pas sa preuve est refusée, avec le nom du critère, et rien ne s'écrit. Le skill demande le MCP Specter.
 
+Un projet ajoute ses propres règles de découpage dans la rubrique « Découpage » de la section `## Protocole de story` de son `docs/workflow.md`, par exemple une numérotation ou des sections du corps. Le skill les applique en plus des siennes quand la rubrique existe. Il ne lit rien d'autre de ce fichier.
+
 ### `/specter:orchestrate`
 
 Le pilote d'un run. Sur un seul « go N », où N est une story ou un checkpoint de Specter, il calcule les stories qui précèdent N dans le graphe du projet et qui ne sont ni `done` ni `cancelled`. Il annonce où il s'arrêtera, c'est-à-dire au premier checkpoint non atteint, puis il lance d'un coup tout ce que la borne permet, une sous-session par story, chacune dans son worktree.

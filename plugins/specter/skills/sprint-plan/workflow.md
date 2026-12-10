@@ -19,6 +19,9 @@ n'inventes pas d'exigence : tu découpes ce que la spec définit. Trois exigence
    Une story qui porte un critère sans preuve est refusée, avec le nom de ce critère, et le plan
    ne s'écrit pas : `story_plan` n'est pas appelé.
 
+Un projet peut écrire ses propres règles de découpage dans la rubrique « Découpage » de son
+protocole de story (étape 1). Elles s'appliquent en plus des tiennes, jamais à leur place.
+
 Tu réduis aussi le couplage **physique**. Deux stories autonomes en logique qui modifient le même
 fichier carrefour (routeur central, conteneur d'injection, fichier d'index qui réexporte un
 module, migration partagée) se heurteront à la fusion. Signale ces recouvrements, pour que
@@ -110,6 +113,23 @@ preuve écrite ailleurs, dans le titre ou la description, ne compte pas : sa pla
 then. Garde la liste des critères sans preuve, chacun avec sa raison (« pas de Preuve : »,
 « Preuve : à définir », « la preuve est dans la description »).
 
+### Les règles du projet
+
+Un projet peut écrire dans son dépôt des règles que le découpage applique en plus des siennes :
+c'est la rubrique « Découpage » de son protocole de story. Lis le fichier `docs/workflow.md` du
+dépôt où tourne la session. Dans sa section `## Protocole de story`, lis la sous-rubrique
+« Découpage » (`### Découpage`), jusqu'au titre suivant de même niveau ou de niveau supérieur.
+Ne lis rien d'autre du fichier.
+
+- **La rubrique existe** : ses règles s'appliquent à l'étape 2, à chaque story et à chaque
+  passe, et à l'étape 3, au corps de chaque story. Ce peut être, par exemple, une numérotation
+  que le projet impose, ou des sections qu'il ajoute au corps. Elles s'ajoutent aux règles de ce
+  skill sans en retirer aucune. Une règle du projet qui en contredirait une (la preuve, la
+  couverture, l'autonomie, le registre unique) ne s'applique pas en silence : signale la
+  contradiction à l'utilisateur, qui tranche.
+- **Ni fichier, ni section, ni rubrique** : rien de plus, le découpage suit ses seules règles. Ne
+  cherche pas ces règles ailleurs, ni dans le reste du fichier.
+
 ### Les cas qui arrêtent ou qui demandent
 
 **La spec porte un bloc `pending`** (sa proposition ouverte) :
@@ -149,6 +169,8 @@ compléter ces critères [n] ? Sur [n], arrête-toi.
 > Solution : {solution}
 > Critères : {n}, dont {k} sans preuve · Contraintes : {n} · Hors périmètre et non-objectifs :
 > {n} · Stories déjà là : {n}
+> Règles du projet : rubrique « Découpage » lue, {n} règle(s) — ou « aucune rubrique
+> Découpage »
 > Stories à créer : environ {N} tranches verticales, d'après les critères.
 >
 > Je passe au découpage ? [o/n]
@@ -202,6 +224,8 @@ Sur [n] ou des corrections : applique-les, représente le résumé, redemande.
 - **Preuve** : une story ne porte que des critères qui nomment leur preuve. Une story qui en
   porte un sans preuve est refusée. Lui retirer ce critère ne la sauve pas : il deviendrait
   orphelin.
+- **Les règles du projet** : celles de la rubrique « Découpage », lues à l'étape 1, s'appliquent
+  en plus des règles ci-dessus.
 
 ### Chaque story
 
@@ -260,7 +284,10 @@ chacune :
    critère de la liste « sans preuve » de l'étape 1 est **refusée** : « Sx refusée :
    criterion-n ne nomme pas de preuve ({raison}) ». Un plan qui compte une story refusée se
    présente, mais ne s'écrira pas.
-5. **Lots** (après la couverture, avant de présenter) : groupe les stories en LOTS.
+5. **Règles du projet.** Quand la rubrique « Découpage » existe, vérifie chaque story contre
+   chacune de ses règles. Corrige le plan là où il les enfreint, ou signale la règle qui
+   contredit celles de ce skill.
+6. **Lots** (après la couverture, avant de présenter) : groupe les stories en LOTS.
    - Un lot est un ensemble de stories de CETTE spec qui forme un travail complet et vertical,
      livré ensemble : les stories qui doivent atteindre la production en même temps (une
      migration et le code qui la lit, une seule étiquette de version pour toutes). Pas une
@@ -321,6 +348,8 @@ Fichiers : {les fichiers qu'elle crée ou modifie}
   « aucun — chaque critère a un propriétaire ✓ »
 - **Critères sans preuve :** « criterion-n ({raison}) — porté par Sx, refusée », ou « aucun —
   chaque critère nomme sa preuve ✓ »
+- **Règles du projet :** « rubrique Découpage appliquée — {ce qu'elle a changé au plan} », plus
+  chaque contradiction signalée, ou « aucune rubrique Découpage dans le protocole du projet »
 ```
 
 S'il y a une story refusée, dis-le juste après le tableau : « Ce plan ne s'écrira pas tant que
@@ -366,8 +395,10 @@ grilling est l'endroit où les critères s'écrivent.
 Pour chaque story approuvée, **compose son corps complet en mémoire** sur la structure de
 `./templates/story-template.md`. Remplis chaque section à partir de la spec et de la définition
 de la story. La section « Preuve » porte une ligne par critère, avec la preuve recopiée telle
-quelle de la fin du then (les mots qui suivent « Preuve : »). Ce markdown est ce qui part dans
-le champ `body` ci-dessous : ne l'écris pas dans un fichier.
+quelle de la fin du then (les mots qui suivent « Preuve : »). Les sections que la rubrique
+« Découpage » du projet ajoute au corps s'y écrivent aussi, à la place qu'elle leur donne,
+sinon après « Notes techniques ». Ce markdown est ce qui part dans le champ `body`
+ci-dessous : ne l'écris pas dans un fichier.
 
 ### L'appel
 
