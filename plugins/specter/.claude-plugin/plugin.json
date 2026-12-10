@@ -1,10 +1,10 @@
 {
   "name": "specter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Specter"
   },
-  "description": "Deux skills et une mod. /specter:handoff fige le travail dans une note de reprise qui remplace la compaction ; /specter:grilling éprouve un plan, une question à la fois, et dépose ce qui en sort dans Specter. La bande au-dessus de la saisie montre la semaine face au rythme et le cache, et demande le handoff au seuil, au palier et au plafond.",
+  "description": "Trois skills et une mod. /specter:handoff fige le travail dans une note de reprise qui remplace la compaction ; /specter:grilling éprouve un plan, une question à la fois, et dépose ce qui en sort dans Specter ; /specter:orchestrate pilote un run jusqu'à un nœud du graphe, une sous-session par story, avec la preuve du protocole du projet rejouée et une relecture neuve à chaque PR. La bande au-dessus de la saisie montre la semaine face au rythme et le cache, et demande le handoff au seuil, au palier et au plafond.",
   "types": "./types/index.d.ts",
   "userConfig": {
     "seuil": {
