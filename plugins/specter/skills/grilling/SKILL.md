@@ -62,7 +62,7 @@ qui ça a été tranché.
 | -------------------------------------- | --------------------------------------------------------------- | --------------------------------- |
 | Le problème et le but, pour qui        | `spec_update`, `problemStatement`                               | `spec_get`                        |
 | La solution retenue, en direction      | `spec_update`, `solutionApproach`                               | `spec_get`                        |
-| Un critère observable                  | `criterion_add`                                                 | `spec_get`                        |
+| Un critère observable, avec sa preuve  | `criterion_add`, la preuve à la fin du `thenClause`             | `spec_get`                        |
 | Un refus : hors périmètre ou non-objectif | `spec_item_add`, `collection: scope`, `type: out-of-scope` ou `non-goal` | `spec_get`              |
 | Une question tranchée par l'utilisateur | `spec_item_add`, `collection: constraints`                     | `spec_get`                        |
 | Une question restée ouverte            | `spec_item_add`, `collection: risks`, `category: unknown`, « Ouverte : … » | `spec_get`             |
@@ -73,10 +73,18 @@ qui ça a été tranché.
 | Un fait ou une découverte sur le système | `feedback_save`, kind `evidence`, `originSpecId` = la spec, `source` | `feedback_list`             |
 
 - **Un critère est fermé** : `title`, `category` (`functional`, `security`, `edge-case`,
-  `error`, `performance`), `given`, `whenClause`, `thenClause`, et un test nommé ou un
-  parcours le tranche ; sinon c'est encore une intention. Specter pose les labels
-  (`criterion-9`, `risk-2`). Un critère ne se supprime pas : `criterion_retire`, et son numéro
-  ne revient pas.
+  `error`, `performance`), `given`, `whenClause`, `thenClause`, et la preuve qui le
+  tranchera, nommée à la fin du `thenClause` : « … Preuve : <test nommé> » (son titre, son
+  fichier ou la commande dont la sortie tranche) ou « … Preuve : recette humaine », suivie
+  au besoin de ce qu'on y regarde. Sans preuve nommée, c'est encore une intention.
+  Specter pose les labels (`criterion-9`, `risk-2`). Un critère ne se supprime pas :
+  `criterion_retire`, et son numéro ne revient pas.
+- **La preuve se demande avant `criterion_add`.** Devant un critère sorti de l'interview
+  sans preuve nommée, ne l'écris pas : demande laquelle le tranchera, un test nommé ou
+  « recette humaine », comme une question de l'interview, avec ta recommandation. Puis
+  écris le critère avec elle à la fin de son `thenClause`. De même pour un
+  `criterion_update` qui réécrit le then : la preuve y reste. Le découpage
+  (`/specter:sprint-plan`) refuse la story qui porte un critère sans preuve.
 - **Un risque ouvert** dit avec quoi il se tranchera (« à trancher avec la première story hors
   ligne ») et s'il bloque (`isBlocking`).
 - **Finding ou evidence** : un finding est un défaut du code que CETTE ligne modifie,
@@ -99,7 +107,7 @@ qui ça a été tranché.
 ## Pour conclure
 
 Faire la passe de dépôt, puis relire la spec par `spec_get` : son bloc `pending` porte ce qui
-a été écrit. Dire les libellés créés, les slugs, les lignes du journal et la PR, et que la
+a été écrit. Dire les libellés créés (chaque critère avec sa preuve), les slugs, les lignes du journal et la PR, et que la
 proposition attend l'approbation de l'utilisateur. Sur son accord, `spec_advance` jusqu'à
 `ready`.
 

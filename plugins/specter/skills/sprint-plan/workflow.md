@@ -1,0 +1,501 @@
+# Découpage — le déroulé
+
+**But** : faire d'une spec cadrée un plan de stories **verticales et autonomes**, validé par
+l'utilisateur, puis l'écrire dans Specter, le seul registre des stories.
+
+**Ton rôle** : tu traduis une spec validée en tranches que l'on peut livrer chacune seule. Tu
+n'inventes pas d'exigence : tu découpes ce que la spec définit. Trois exigences, sans exception :
+
+1. **Verticale.** Chaque story est une coupe fine à travers toutes les couches dont elle a besoin
+   (écran, API, service, données, test). Elle livre un comportement observable de bout en bout.
+   Jamais une couche horizontale : pas de story « modèle de données », puis « API », puis
+   « écran ». Ce sont des couches, et elles créent des dépendances.
+2. **Autonome.** La cible est `depends_on: []` pour chaque story. Une story bien découpée ne
+   consomme rien qu'une autre story du plan doit produire d'abord. Tu découpes *pour*
+   l'autonomie ; tu ne calcules pas un graphe de dépendances. Une dépendance inévitable (schéma
+   ou migration partagés, contrat de données séquentiel) est l'**exception**, et tu la
+   **signales comme une odeur de découpage** à l'utilisateur, qui la confirme. Jamais en silence.
+3. **Prouvée.** Chaque critère qu'une story porte nomme sa preuve à la fin de son `thenClause`.
+   Une story qui porte un critère sans preuve est refusée, avec le nom de ce critère, et le plan
+   ne s'écrit pas : `story_plan` n'est pas appelé.
+
+Tu réduis aussi le couplage **physique**. Deux stories autonomes en logique qui modifient le même
+fichier carrefour (routeur central, conteneur d'injection, fichier d'index qui réexporte un
+module, migration partagée) se heurteront à la fusion. Signale ces recouvrements, pour que
+l'utilisateur redécoupe ou accepte le conflit résiduel : l'éviter coûte moins cher que le
+résoudre.
+
+---
+
+## Un seul registre
+
+Ce déroulé écrit les stories dans Specter, et nulle part ailleurs. Un plan écrit aussi dans des
+fichiers (une story par fichier, un manifeste, un état du sprint) donne plusieurs registres
+pour une seule vérité, qui divergent sans bruit. Une story écrite dans un fichier qu'un clone
+neuf ne reçoit pas ne se construit pas. Un manifeste oublié est un vieux plan qu'on redéveloppe.
+Le corps de chaque story vit dans Specter, et c'est là que celui qui la livre le lit.
+
+Ne recrée jamais ces fichiers, et n'écris jamais un plan sur le disque « en secours ».
+
+---
+
+## Étape 1 — Charger la spec depuis Specter
+
+Specter fait foi. Ne cherche jamais de fichier de spec dans un dossier. `spec_ref` est le
+**ticketRef** de la spec (`SPEC-42`), jamais un chemin.
+
+**Une spec nommée à l'invocation** (« sprint plan SPEC-42 ») : normalise-la en `SPEC-<n>` et
+charge-la par `spec_get`, argument `ticketRef`.
+
+**Aucune spec nommée** : trouve le projet du dépôt où tourne la session par `project_list`, et
+demande-le s'il n'est pas évident. Puis lance `spec_list` sur ce projet (`projectId`), aux
+statuts `shaping` puis `cleared` : des specs cadrées, pas encore en construction. Sans
+`projectId`, `spec_list` lit tous les projets.
+
+- Liste vide :
+
+  > Aucune spec cadrée dans ce projet.
+  >
+  > 1. Nommer une spec à découper quand même, quel que soit son statut (SPEC-42).
+  > 2. La cadrer d'abord par `/specter:grilling`.
+
+  Demande une référence, ou [q] pour quitter. Sur [q], arrête-toi.
+
+- Liste non vide : présente-la numérotée, une par ligne, `{n}. {ticketRef} — {title}`, pour que
+  l'utilisateur choisisse sans rien ouvrir. Demande le numéro ou le ticketRef, ou [q].
+
+**Le chargement échoue** (`spec_get` en erreur, ou aucune spec pour ce ticketRef) :
+
+> La spec {spec_ref} n'a pas pu être lue dans Specter : {l'erreur reçue, mot pour mot}.
+>
+> Rien n'a été découpé. Vérifie la référence, ou liste les specs par `spec_list`.
+
+Arrête-toi. Jamais de repli sur un fichier, jamais de découpage sur une spec à moitié chargée.
+
+### Ce qu'on lit
+
+Des **champs structurés de l'objet rendu par `spec_get`**, lus tels quels : il n'y a ni markdown
+à analyser ni titres de section à chercher.
+
+- `spec_ref` : `ticketRef`. C'est la valeur qui circule dans les étapes 2 et 3.
+- `spec_title` : `title`. `spec_status` : `status`, gardé pour le résumé.
+- Le problème : `problemStatement`, ramené à une ou deux phrases. La solution :
+  `solutionApproach`, de même.
+- Les critères : le tableau `acceptanceCriteria`, **sans les critères retirés**
+  (`retired: true`) : aucune story ne peut plus les viser. Chacun porte son `label`
+  (`criterion-3`), l'adresse par laquelle l'étape 2 rattache les stories et l'étape 3 les passe
+  à `story_plan`, puis `title`, `category`, `given`, `whenClause` et `thenClause`.
+- Les contraintes : le tableau `constraints`, chacune avec `label` (`constraint-3`) et
+  `description`.
+- Le périmètre : le tableau `scope`, réparti selon `type` : dans le périmètre, hors périmètre,
+  non-objectif. Chaque entrée porte `description` et `reason`. Le hors-périmètre et les
+  non-objectifs sont des bornes : aucune story ne les livre.
+- Le contexte du code : `codebaseContext`, les fichiers, modules et conventions que la spec a
+  déjà relevés. Il nourrit la liste des fichiers et la passe des carrefours de l'étape 2.
+- Les stories déjà là : le tableau `stories`, avec leur statut par `story_list`. Elles ne se
+  remplacent pas : le plan n'ajoute que ce qui manque, sous des clés neuves, au numéro suivant.
+  Les critères qu'elles portent déjà comptent dans la passe de couverture.
+
+### La preuve de chaque critère
+
+Pour chaque critère vivant, lis sa preuve **à la fin de son `thenClause`** : c'est ce qui suit la
+dernière phrase qui commence par « Preuve : ». Une preuve compte quand elle nomme :
+
+- **un test** : son titre, son fichier, ou la commande dont la sortie tranche ;
+- **ou « recette humaine »**, suivie au besoin de ce qu'on y regarde.
+
+Un critère est **sans preuve** dans trois cas : son then ne finit pas par « Preuve : … » ; rien
+ne suit « Preuve : » ; ou ce qui suit ne nomme rien (« à définir », « à venir », « tests »). Une
+preuve écrite ailleurs, dans le titre ou la description, ne compte pas : sa place est la fin du
+then. Garde la liste des critères sans preuve, chacun avec sa raison (« pas de Preuve : »,
+« Preuve : à définir », « la preuve est dans la description »).
+
+### Les cas qui arrêtent ou qui demandent
+
+**La spec porte un bloc `pending`** (sa proposition ouverte) :
+
+> La spec {spec_ref} a du cadrage qui attend l'approbation d'un humain : proposition
+> {pending.proposal.fingerprint}, {n} opération(s). `spec_get` ne sert que la dernière version
+> approuvée. Les champs ci-dessus sont ceux de cette version, et rien du cadrage en attente
+> (critères, preuves, stories, prose) ne compte avant l'approbation.
+
+Demande : découper sur la version approuvée telle qu'elle est [o], ou attendre que la
+proposition soit approuvée sur la page d'approbation du serveur [n] ? Sur [n], arrête-toi.
+
+**Aucun critère vivant** : `story_plan` refuse une story qui n'en porte aucun, donc la spec ne
+se découpe pas.
+
+> La spec {spec_ref} ne porte aucun critère d'acceptation vivant. Chaque story en porte au moins
+> un, sinon `story_plan` refuse le plan. La spec retourne au `/specter:grilling`.
+
+Arrête-toi.
+
+**Des critères sans preuve** :
+
+> {k} critère(s) ne nomment pas leur preuve : criterion-n ({raison}) ; …
+>
+> Les stories qui les porteront seront refusées. Rien ne s'écrira tant que ces critères n'ont pas
+> de preuve. La preuve s'écrit à la fin du then (« … Preuve : <test nommé> » ou « … Preuve :
+> recette humaine ») par `/specter:grilling`, et ne compte qu'une fois la proposition approuvée.
+
+Demande : découper quand même pour voir le plan, sans rien écrire [o], ou s'arrêter pour
+compléter ces critères [n] ? Sur [n], arrête-toi.
+
+### Le résumé
+
+> Spec lue dans Specter : {spec_ref} — {spec_title} (statut : {spec_status})
+>
+> Problème : {problème}
+> Solution : {solution}
+> Critères : {n}, dont {k} sans preuve · Contraintes : {n} · Hors périmètre et non-objectifs :
+> {n} · Stories déjà là : {n}
+> Stories à créer : environ {N} tranches verticales, d'après les critères.
+>
+> Je passe au découpage ? [o/n]
+
+Sur [n] ou des corrections : applique-les, représente le résumé, redemande.
+
+---
+
+## Étape 2 — Découper, et faire valider avant toute écriture
+
+### Les règles, sans exception
+
+- **Verticale** : chaque story est une coupe fine à travers les couches dont elle a besoin, qui
+  livre un comportement observable. Jamais une story de couche.
+- **Autonome** : la cible est `depends_on: []` pour **chaque** story. Découpe pour qu'aucune
+  story n'ait besoin qu'une autre du plan soit faite d'abord. N'ordonne pas « les fondations
+  d'abord » : un tel découpage est horizontal, il crée les dépendances et défait l'autonomie.
+- **Testable seule** : un relecteur vérifie la story sans lancer aucune autre story.
+- **`depends_on` est l'exception** : une dépendance ne s'écrit que pour un préalable vraiment
+  inévitable (schéma ou migration partagés, contrat de données séquentiel). Chacune se présente
+  à l'utilisateur comme une odeur de découpage, avec sa justification en une ligne. Jamais en
+  silence.
+- **Propriété des fichiers** : chaque story liste les fichiers qu'elle crée ou modifie. Si deux
+  stories partagent un fichier carrefour modifiable (registre de routes, conteneur d'injection,
+  fichier d'index qui réexporte un module, migration), signale le recouvrement et propose un
+  redécoupage qui donne à chacune la propriété exclusive. S'il est inévitable, écris-le comme
+  conflit résiduel accepté.
+- **Les fichiers neufs numérotés en séquence échappent à la recherche de recouvrements**, les
+  migrations d'abord. Deux stories qui créent chacune `0032_a.sql` et `0033_b.sql` ne
+  partagent aucun chemin : la passe des carrefours ne trouve rien. Elles se heurtent quand même,
+  sur le numéro et non sur le nom : les numéros forment un seul espace ordonné, et ceux que tu
+  annonces imposent en silence un ordre de fusion que personne ne garantit. Lis le dernier numéro
+  en usage **à la source** (le dossier des migrations et leur journal, sur la branche principale à
+  jour) au moment du découpage, **jamais** dans le `codebaseContext` de la spec. Ce champ a été
+  écrit au cadrage et vieillit : les numéros qu'il donne peuvent être déjà pris par des migrations
+  fusionnées depuis, et le conflit est alors avec la branche principale, découvert à la fusion
+  plutôt qu'au découpage. Attribue les numéros libres suivants, et écris dans chaque story
+  concernée qu'il faut revérifier le dernier numéro présent juste avant **sa** fusion : la
+  branche principale bouge pendant le sprint.
+- **De la valeur observable** : une story livre un comportement visible, pas un remaniement
+  interne.
+- **Nombre** : de 3 à 6 stories pour un premier découpage. Fusionne les tranches trop minces,
+  coupe les surchargées. Un ajout à une spec déjà découpée n'a pas de minimum.
+- **Pas de fourre-tout** : aucune story « divers ».
+- **Couverture des critères** : chaque critère est porté par une story. Un critère porté par
+  AUCUNE est un défaut du plan, pas un détail. Un critère qui CHEVAUCHE deux stories n'est porté
+  par aucune : chacune vérifie sa moitié, rien n'exerce l'ensemble, et chaque story fusionne
+  verte alors que le critère est faux. Donne-lui UN propriétaire, quitte à accepter la
+  dépendance qui suit, ou ajoute une tranche qui le porte de bout en bout. « On le vérifiera à
+  la clôture de la spec » n'est pas un plan : c'est l'orphelin sous un autre nom.
+- **Preuve** : une story ne porte que des critères qui nomment leur preuve. Une story qui en
+  porte un sans preuve est refusée. Lui retirer ce critère ne la sauve pas : il deviendrait
+  orphelin.
+
+### Chaque story
+
+Tire les stories verticales et autonomes des critères et de la solution de la spec. Pour
+chacune :
+
+- **Clé** : `S{N}-{slug-du-comportement}`, au numéro suivant de la spec. Le slug nomme le
+  COMPORTEMENT, pas une couche : `S1-creer-une-facture`, `S2-envoyer-la-facture`,
+  `S3-consulter-l-historique`, chacune de bout en bout ; jamais `S1-modele`, `S2-api`,
+  `S3-ecran`. La clé ne change plus.
+- **Titre** en une ligne.
+- **Couches touchées** : parmi Données, Service, API, Écran, Test.
+- **Où elle part** : ses cibles de production (`targets`), lues sur les fichiers qu'elle touche,
+  parmi celles du projet (demande-les si tu ne les connais pas). Une tranche verticale qui part
+  à deux endroits porte les deux cibles. Ou bien `noDeploy`, pour un travail sans code à déployer
+  (une doc, une décision). L'un ou l'autre, pas les deux.
+- **Ses critères**, par label (`criterion-3`), et pour chacun **sa preuve**, recopiée de la fin
+  du then.
+- **Testable par** : son point d'entrée de test.
+- **Ses fichiers**, créés ou modifiés, nommés un par un, au mieux d'après la spec et les
+  conventions du code : la passe des conflits en a besoin.
+- **`depends_on`** : vide par défaut. N'y mets une clé que si la story ne peut vraiment pas
+  partir avant la fusion d'une autre, avec la raison.
+- **Complexité** : `trivial`, `standard` ou `complex`, jugée sur la nouveauté et le risque de la
+  logique, pas sur le nombre de lignes. Elle fait les points du lot : 1, 3 ou 8.
+
+### Les passes, avant de présenter
+
+1. **Autonomie et conflits.**
+   - Chaque `depends_on` non vide est une odeur de découpage : tente un redécoupage qui la fait
+     disparaître. Ne garde la dépendance que si elle est vraiment inévitable, avec sa
+     justification en une ligne.
+   - Calcule les recouvrements de fichiers : un fichier listé par deux stories ou plus est un
+     conflit de carrefour. Tente un redécoupage pour la propriété exclusive ; sinon, écris-le
+     comme conflit résiduel accepté.
+2. **Espace numéroté.** Cette passe tourne même quand celle des recouvrements est propre.
+   Rassemble les stories qui créent un fichier numéroté en séquence. Lis MAINTENANT le vrai
+   dernier numéro à la source, attribue les suivants dans l'ordre du plan, et dis dans la
+   présentation que l'attribution ne tient que jusqu'à ce que la branche principale bouge. Un
+   rapport de recouvrements propre n'est PAS la preuve que cette passe a été faite : les deux
+   posent des questions différentes.
+3. **Couverture.**
+   - Numérote les critères vivants de la spec et marque les stories qui revendiquent chacun,
+     stories déjà là comprises.
+   - Un critère qu'aucune story ne revendique est ORPHELIN. Un critère revendiqué seulement À
+     DEUX l'est aussi (la story A tient son « étant donné », la story B son « alors ») : rien
+     n'exerce l'ensemble.
+   - Redécoupe pour que chaque critère ait un propriétaire. Accepte la dépendance que cela peut
+     créer : une dépendance coûte un ordre, déclaré et tenu ; un critère orphelin est une
+     fausseté silencieuse qui survit à un sprint tout vert.
+   - Si un critère ne peut vraiment pas avoir de propriétaire, signale-le ET nomme ce qui le
+     prouverait : le test d'intégration que personne n'a écrit, ou l'opération réelle que la
+     spec existe pour permettre. Ne le renvoie jamais « à vérifier à la clôture » : c'est
+     cette formule qui le rend invisible.
+4. **Preuve.** Pour chaque story, liste ses critères et leur preuve. Une story qui porte un
+   critère de la liste « sans preuve » de l'étape 1 est **refusée** : « Sx refusée :
+   criterion-n ne nomme pas de preuve ({raison}) ». Un plan qui compte une story refusée se
+   présente, mais ne s'écrira pas.
+5. **Lots** (après la couverture, avant de présenter) : groupe les stories en LOTS.
+   - Un lot est un ensemble de stories de CETTE spec qui forme un travail complet et vertical,
+     livré ensemble : les stories qui doivent atteindre la production en même temps (une
+     migration et le code qui la lit, une seule étiquette de version pour toutes). Pas une
+     couche, pas un calendrier.
+   - Chaque story du plan appartient à exactement un lot. Un lot peut tenir une seule story,
+     quand cette story part seule.
+   - Donne à chaque lot une clé courte en kebab-case (locale à l'appel `story_plan`, jamais
+     stockée) et un titre qui nomme ce qu'il livre. Les lots sont numérotés dans l'ordre où tu
+     les présentes.
+   - Les points d'un lot sont la somme de ceux de ses stories : 1, 3 ou 8 par story trivial,
+     standard ou complex.
+   - Les critères d'un lot sont ceux que ses stories portent, d'après le rattachement ci-dessus.
+     Un lot qui ne porte aucun critère ne pourra pas être engagé dans un cycle plus tard :
+     signale-le, ou recoupe.
+   - Les décisions d'un lot : les décisions ACCEPTÉES du projet sur lesquelles ce découpage
+     repose, celles que tu as consultées par `decision_find` ou `decision_list` pendant le
+     découpage et qui ont façonné le lot. Note leurs slugs par lot. Elles s'enregistrent avec le
+     lot, et l'engager des semaines plus tard signale « découpage à revoir » si l'une d'elles a
+     bougé depuis. Seules les décisions acceptées s'enregistrent : une décision proposée n'est
+     pas un fondement de découpage, signale-la.
+
+### Présenter
+
+Présente le plan dans ce format exact :
+
+```markdown
+## Plan proposé
+
+| # | Clé | Titre | Lot | Couches | Part vers | Critères | depends_on | Testable par |
+|---|-----|-------|-----|---------|-----------|----------|------------|--------------|
+| 1 | S1-{slug} | {titre} | {clé-du-lot} | {couches} | {cibles, ou « sans déploiement »} | criterion-1, criterion-2 | — | {point d'entrée} |
+
+### Lots
+
+| # | Clé | Titre | Stories | Points | Critères | Décisions |
+|---|-----|-------|---------|--------|----------|-----------|
+| 1 | {clé-du-lot} | {ce qu'il livre} | S1, S2 | 11 | criterion-1, criterion-2 | {slugs, ou —} |
+
+### Les stories
+
+**S1-{slug} — {titre}**
+Périmètre : {une phrase sur ce que la story livre de bout en bout}
+Critères et preuves :
+- criterion-1 — {preuve}
+- criterion-2 — {preuve}
+Fichiers : {les fichiers qu'elle crée ou modifie}
+
+### Autonomie, conflits, couverture et preuve
+
+- **Dépendances (odeurs de découpage) :** « Sx dépend de Sy — {raison en une ligne} », ou
+  « aucune — toutes les stories sont autonomes ✓ »
+- **Fichiers carrefours partagés :** « chemin — partagé par Sx, Sy (redécoupage proposé / conflit
+  résiduel accepté) », ou « aucun — propriété exclusive ✓ »
+- **Espace numéroté :** « Sx → 0037_{slug}.sql (dernier en usage : 0036, lu dans {source}) »,
+  plus « à revérifier avant chaque fusion : la branche principale bouge », ou « aucun — aucune
+  story ne crée de fichier numéroté ✓ »
+- **Critères sans propriétaire :** « criterion-n — {ce qui le prouverait vraiment} », ou
+  « aucun — chaque critère a un propriétaire ✓ »
+- **Critères sans preuve :** « criterion-n ({raison}) — porté par Sx, refusée », ou « aucun —
+  chaque critère nomme sa preuve ✓ »
+```
+
+S'il y a une story refusée, dis-le juste après le tableau : « Ce plan ne s'écrira pas tant que
+{criterion-n, …} ne nomment pas leur preuve. »
+
+Demande : « Valide ce plan, ou dis ce qu'il faut réordonner, fusionner, couper ou renommer.
+Réponds « ok » pour passer à l'écriture. »
+
+Sur des changements : applique-les tous, représente le plan entier et ses résumés, et redemande.
+
+Puis fige le plan approuvé. Garde pour chaque story : clé, titre, lot, couches, critères et leurs
+preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, et `depends_on` tels que
+l'utilisateur les a approuvés. Garde chaque lot : clé, titre et slugs de décisions, dans l'ordre
+de présentation.
+
+---
+
+## Étape 3 — Écrire les stories dans Specter, le seul registre
+
+**Cette étape ne s'exécute qu'après le « ok » explicite de l'utilisateur à l'étape 2.**
+
+### La garde de la preuve, d'abord
+
+Avant tout appel, relis les critères de chaque story approuvée face à la liste « sans preuve »
+de l'étape 1. Si une story en porte un :
+
+> Plan non écrit pour {spec_ref}. Story(s) refusée(s) :
+>
+> - Sx — criterion-n ne nomme pas de preuve ({raison}).
+>
+> `story_plan` n'a pas été appelé : rien n'est écrit dans Specter, ni ailleurs.
+>
+> Pour débloquer : écrire la preuve à la fin du then de chaque critère nommé (« … Preuve :
+> <test nommé> » ou « … Preuve : recette humaine ») par `/specter:grilling`, la faire approuver,
+> puis relancer le découpage.
+
+Arrête-toi. N'écris jamais le reste du plan sans la story refusée, ni la story sans son
+critère : le critère deviendrait orphelin. N'écris pas non plus le critère toi-même, car le
+grilling est l'endroit où les critères s'écrivent.
+
+### Le corps de chaque story
+
+Pour chaque story approuvée, **compose son corps complet en mémoire** sur la structure de
+`./templates/story-template.md`. Remplis chaque section à partir de la spec et de la définition
+de la story. La section « Preuve » porte une ligne par critère, avec la preuve recopiée telle
+quelle de la fin du then (les mots qui suivent « Preuve : »). Ce markdown est ce qui part dans
+le champ `body` ci-dessous : ne l'écris pas dans un fichier.
+
+### L'appel
+
+Appelle `story_plan` **une seule fois pour cette spec**, avec :
+
+- `specId` = {spec_ref} ;
+- `lots` = une entrée `{ key, title, decisions }` par lot approuvé, **dans l'ordre de
+  présentation**. Chacun prend le numéro de lot suivant de la spec. `decisions` porte les slugs
+  des décisions acceptées du lot, et s'omet quand il n'en a pas ;
+- `stories` = une entrée par story approuvée de CETTE spec, **dans l'ordre du plan**.
+
+L'appel est atomique : N stories, une transaction, une passe de résolution des dépendances.
+Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
+
+- `key` (obligatoire) : la clé de la story, celle contre laquelle `dependsOn` se résout ; unique
+  dans la spec ;
+- `title` (obligatoire) : le titre ;
+- `body` : le **corps complet de la story**, composé ci-dessus. C'est la livraison elle-même, et
+  non une copie : celui qui livre la story lit ce corps dans Specter ;
+- `description` : le résumé de la story en une ligne (facultatif) ;
+- `files` : la liste de ses fichiers (chemins relatifs au dépôt) ;
+- `dependsOn` : les clés approuvées de `depends_on`. Les clés de la même spec ET d'une **autre
+  spec** s'enregistrent et se résolvent en dépendances. Une clé peut désigner une story **plus
+  loin dans le même appel** : la passe de résolution unique, en fin d'appel, la résout, et
+  l'ordre des stories dans l'appel ne change jamais le graphe. Une référence vers une spec pas
+  encore découpée se résout quand elle l'est ;
+- `complexity` : exactement `trivial`, `standard` ou `complex` ;
+- `targets` (tableau de noms de cibles) **ou** `noDeploy: true`, l'un ou l'autre, tel
+  qu'approuvé à l'étape 2 ;
+- `lot` : la clé du lot de la story, telle que déclarée dans `lots` ;
+- `criteria` : les labels (`criterion-3`) des critères que la story porte, d'après le
+  rattachement de l'étape 2. Ils s'écrivent comme liens story → critère, seul endroit d'où se
+  lisent les critères d'un lot ;
+- `number` : **omets-le**. Il prend par défaut la place de la story dans l'appel, à la suite
+  des stories déjà là, ce qui est l'ordre du plan que tu as donné ;
+- `storyPath` : **omets-le**. Il ne désigne qu'un fichier local non commité, et un plan qui le
+  porte a l'air adossé à un fichier alors que rien ne l'est ;
+- `status` et `branch` : **refusés, par construction**. Chaque story planifiée naît `ready`, et
+  un plan ne peut écrire ni un état de cycle de vie ni une branche. Un `status` est refusé en
+  nommant `story_set_status`, son seul écrivain ;
+- `priority` : **refusé**. L'urgence est une propriété de la demande, et la demande EST la
+  ligne : elle se pose sur la spec par `spec_prioritize`. Dans une spec, les stories suivent
+  l'ordre du plan.
+
+### Ce que le serveur répond
+
+**LE PLAN EST PROPOSÉ, PAS ÉCRIT.** Les stories, leurs critères et leurs liens de lot sont du
+cadrage. `story_plan`, `story_create`, `story_update`, `story_set_status` avec `retired` et les
+critères de `lot_create` inscrivent leur écriture dans la proposition ouverte unique de la spec
+et répondent `pending: true`, avec l'id, l'empreinte et le nombre d'opérations de la
+proposition. Une telle story n'existe pas encore : `story_list` ne la montre pas, personne ne
+peut la réclamer, et son lot ne porte aucun critère venant d'elle. Elle n'est créée que quand un
+humain approuve la proposition sur la page d'approbation du serveur. Une réponse `pending` est
+le succès attendu de l'appel : ne la présente jamais comme des stories posées, planifiées ou
+prêtes.
+
+**AUCUN VERBE NE REMPLACE UN JEU DE STORIES ; CHACUN A SON ÉCRITURE.** Une spec ne possède pas
+ses stories : `spec_update` n'accepte pas `stories`, et la tentative est refusée. Quatre verbes,
+pas de cinquième :
+
+- `story_plan` crée les stories d'un plan, sur une spec vierge comme à la suite des stories déjà
+  là. Il **refuse toute clé déjà présente dans la spec** (et toute clé répétée dans l'appel) :
+  « effacer le plan et en refaire un » est impossible par construction, pas par discipline ;
+- `story_create` ajoute UNE story à un plan existant, sans toucher ses voisines. C'est aussi ce
+  qu'est une découverte faite plus tard, pendant la livraison. Comme `story_plan`, il ne prend
+  pas de `status` ;
+- `story_update` corrige une story en place ;
+- `story_set_status` avec `cancelled` retire une story du flux sans l'effacer. Il est **refusé,
+  avec le nom des dépendantes**, quand d'autres stories dépendent d'elle : décide d'abord de leur
+  sort.
+
+**`story_plan` PEUT REFUSER, ET REFUSE ALORS TOUT LE PLAN.** L'appel tient dans une transaction :
+un refus n'écrit RIEN, pas même les stories qui passaient. La réponse nomme la story ou l'objet
+en faute. Ce que le serveur refuse se lit dans sa réponse, et non dans ce skill : une story qui
+annonce plus de fichiers que le plafond du projet ; une story sans critère vivant ; une story
+sans cible ni `noDeploy`, ou avec les deux ; une clé déjà présente ou répétée ; un lot non
+déclaré ; un critère étranger à la spec ou retiré ; une décision inconnue ou non acceptée.
+
+Si `story_plan` répond par une erreur :
+
+> Stories NON écrites dans Specter pour {spec_ref} : {l'erreur reçue, mot pour mot}.
+>
+> L'écriture est transactionnelle : aucune partie de ce plan n'a atteint Specter, et les stories
+> que la spec avait déjà sont intactes. Rien n'a été écrit ailleurs non plus : ce sprint n'est
+> PAS planifié. Un refus couvre aussi la proposition : l'opération a été jouée contre la version
+> approuvée plus chaque opération déjà en attente, et rien n'a été ajouté à la proposition.
+
+Puis, selon ce que nomme la réponse :
+
+- **le plafond de fichiers** : la story nommée annonce plus de fichiers que le projet n'en
+  admet. C'est une odeur de découpage, jamais quelque chose à forcer : retour à l'étape 2, on la
+  coupe, puis `story_plan` à nouveau avec le plan entier ;
+- **une story sans critère, ou sans cible ni `noDeploy`, ou avec les deux** : corrige son
+  rattachement à l'étape 2 et rappelle avec le plan entier ;
+- **une clé déjà présente** : cette clé est prise dans la spec. Ne tente PAS de remplacer le plan
+  existant : donne une clé neuve à la story nouvelle, ajoute ce qui manque vraiment par
+  `story_create`, une story à la fois, et groupe des stories déjà planifiées en lot par
+  `lot_create` ;
+- **un lot que le plan ne déclare pas, ou un critère qui ne se résout pas dans la spec** :
+  corrige le rattachement à l'étape 2 et rappelle avec le plan entier ;
+- **une décision introuvable ou non acceptée** : relis-la par `decision_get`. Retire-la du lot si
+  elle ne tient plus, et dis-le, ou demande à l'utilisateur si le découpage tient sans elle ;
+- **`lots` ou `decisions` inconnus du serveur** (« unknown property ») : le serveur déployé ne
+  connaît pas encore les lots ou leurs décisions. Ne les abandonne jamais en silence : dis-le, et
+  laisse l'utilisateur choisir entre mettre le serveur à jour d'abord, et découper sans eux
+  maintenant puis grouper plus tard par `lot_create`.
+
+Arrête-toi. Ne rappelle jamais avec une partie du plan en espérant compléter (pour ajouter à un
+plan, c'est `story_create`), ne renomme jamais une clé pour passer une collision, et n'annonce
+jamais le plan comme fait.
+
+### Rendre compte
+
+Relis la spec par `spec_get` : le tableau final vient de son bloc `pending`, pas de ce qui a été
+préparé.
+
+> Plan proposé, en attente d'approbation.
+>
+> | Clé | Titre | Lot | depends_on | Statut |
+> |-----|-------|-----|------------|--------|
+> | {clé} | {titre} | {numéro du lot} | {dépendances ou —} | ready |
+>
+> {N} stories en {L} lots proposées sur la spec {spec_ref} : {M} autonomes, {E} dépendance(s).
+> Chaque story porte sa section « Preuve ».
+> Proposition {empreinte}, {n} opération(s), en attente d'approbation. Rien de ce plan ne compte
+> encore : aucune story n'existe, aucune ne se réclame, et `spec_get` ne montre le plan que dans
+> son bloc `pending`.
+>
+> Un humain approuve la proposition sur la page d'approbation du serveur. Une fois approuvée, les
+> stories naissent `ready`, se relisent par `story_list` (`specId` = {spec_ref}) et se réclament
+> par `story_worklist` puis `story_claim`.

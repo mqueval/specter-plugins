@@ -25,6 +25,14 @@ Une interview qui éprouve un plan, une spec ou une conception : une question à
 
 Ce qui en sort est écrit dans la spec Specter par son serveur MCP (problème, approche, critères, refus, contraintes, questions ouvertes, options écartées, constats), en proposition qu'un humain approuve. Sans le MCP Specter, l'interview fonctionne, mais rien n'est déposé : le skill rend la matière dans son message de fin. Dans un dépôt qui tient un journal de décisions (`docs/decisions.md`), une décision durable y va par une PR plutôt que dans Specter.
 
+Chaque critère s'écrit avec la preuve qui le tranchera, à la fin de son « alors » : « … Preuve : <test nommé> » ou « … Preuve : recette humaine ». Devant un critère sans preuve, l'interview la demande avant de l'écrire.
+
+### `/specter:sprint-plan`
+
+Découpe une spec Specter en stories verticales et autonomes : `/specter:sprint-plan SPEC-n`, ou sans argument pour choisir parmi les specs cadrées du projet. Chaque story est une coupe fine à travers les couches qu'elle touche. Le plan signale les dépendances, les fichiers partagés, les fichiers numérotés en séquence (les migrations) et les critères qu'aucune story ne porte. Il groupe les stories en lots.
+
+Le plan se présente et attend le « ok » de l'utilisateur. Il s'écrit ensuite dans Specter par `story_plan`, en proposition qu'un humain approuve, sans aucun fichier sur le disque. Le corps de chaque story porte une section « Preuve », critère par critère. Une story dont un critère ne nomme pas sa preuve est refusée, avec le nom du critère, et rien ne s'écrit. Le skill demande le MCP Specter.
+
 ### `/specter:orchestrate`
 
 Le pilote d'un run. Sur un seul « go N », où N est une story ou un checkpoint de Specter, il calcule les stories qui précèdent N dans le graphe du projet et qui ne sont ni `done` ni `cancelled`. Il annonce où il s'arrêtera, c'est-à-dire au premier checkpoint non atteint, puis il lance d'un coup tout ce que la borne permet, une sous-session par story, chacune dans son worktree.
