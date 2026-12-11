@@ -250,7 +250,7 @@ chacune :
 - **`depends_on`** : vide par défaut. N'y mets une clé que si la story ne peut vraiment pas
   partir avant la fusion d'une autre, avec la raison.
 - **Complexité** : `trivial`, `standard` ou `complex`, jugée sur la nouveauté et le risque de la
-  logique, pas sur le nombre de lignes. Elle fait les points du lot : 1, 3 ou 8.
+  logique, pas sur le nombre de lignes. Elle fait les points de la story : 1, 3 ou 8.
 
 ### Les passes, avant de présenter
 
@@ -287,27 +287,29 @@ chacune :
 5. **Règles du projet.** Quand la rubrique « Découpage » existe, vérifie chaque story contre
    chacune de ses règles. Corrige le plan là où il les enfreint, ou signale la règle qui
    contredit celles de ce skill.
-6. **Lots** (après la couverture, avant de présenter) : groupe les stories en LOTS.
-   - Un lot est un ensemble de stories de CETTE spec qui forme un travail complet et vertical,
-     livré ensemble : les stories qui doivent atteindre la production en même temps (une
-     migration et le code qui la lit, une seule étiquette de version pour toutes). Pas une
-     couche, pas un calendrier.
-   - Chaque story du plan appartient à exactement un lot. Un lot peut tenir une seule story,
-     quand cette story part seule.
-   - Donne à chaque lot une clé courte en kebab-case (locale à l'appel `story_plan`, jamais
-     stockée) et un titre qui nomme ce qu'il livre. Les lots sont numérotés dans l'ordre où tu
-     les présentes.
-   - Les points d'un lot sont la somme de ceux de ses stories : 1, 3 ou 8 par story trivial,
-     standard ou complex.
-   - Les critères d'un lot sont ceux que ses stories portent, d'après le rattachement ci-dessus.
-     Un lot qui ne porte aucun critère ne pourra pas être engagé dans un cycle plus tard :
-     signale-le, ou recoupe.
-   - Les décisions d'un lot : les décisions ACCEPTÉES du projet sur lesquelles ce découpage
-     repose, celles que tu as consultées par `decision_find` ou `decision_list` pendant le
-     découpage et qui ont façonné le lot. Note leurs slugs par lot. Elles s'enregistrent avec le
-     lot, et l'engager des semaines plus tard signale « découpage à revoir » si l'une d'elles a
-     bougé depuis. Seules les décisions acceptées s'enregistrent : une décision proposée n'est
-     pas un fondement de découpage, signale-la.
+6. **Checkpoints** (après la couverture, avant de présenter) : pose un checkpoint SEULEMENT là
+   où quelque chose doit attendre la mise en production. Ils sont facultatifs : un plan sans
+   checkpoint est valide, et c'est le cas courant. Le découpage ne groupe pas les stories : le
+   lot n'existe plus.
+   - Un checkpoint est un nœud du projet, à travers les specs, qui porte UNE cible de
+     production. Il est atteint quand toutes les stories qu'il couvre (ses dépendances directes
+     et tout ce qui les précède) sont finies, déployées sur leurs cibles, et leurs critères
+     prouvés. Une story qui l'attend ne part qu'une fois la production atteinte ; une story qui
+     dépend d'une story n'attend que sa fusion.
+   - Poses-en un quand une story ne peut partir qu'avec ce qui précède EN PROD, pas seulement
+     fusionné : le client desktop qui lit une procédure que le serveur doit déjà servir, une
+     reprise de données qui suppose la migration appliquée, un retrait d'ancien code qui suppose
+     le nouveau déployé. Jamais un jalon pour la forme, dont rien ne dépend.
+   - Pour chacun : une `key` en kebab-case, **stockée et unique dans le projet** (vérifie par
+     `checkpoint_list` qu'elle est libre) ; un `title` qui nomme ce qui est en production ; une
+     `target`, l'une des cibles du projet ; `dependsOn`, ce qu'il attend : une clé de story du
+     plan, la clé d'un checkpoint (du plan ou déjà là), ou une story d'une autre spec (sa clé,
+     ou `SPEC-n/clé`) ; `dependents`, les stories qui l'attendent : du plan, ou `SPEC-n/clé`.
+   - **Garde de cible.** Une story ne s'attache directement à `dependsOn` que si ses `targets`
+     incluent la `target` du checkpoint. Une story d'une autre cible, ou `sans déploiement`,
+     entre par un prédécesseur. Sinon `story_plan` refuse le plan entier.
+   - **Pas de cycle.** Les arêtes des checkpoints et les `depends_on` des stories forment un
+     seul graphe : une arête qui le ferme refuse le plan entier, en nommant le chemin.
 
 ### Présenter
 
@@ -316,15 +318,17 @@ Présente le plan dans ce format exact :
 ```markdown
 ## Plan proposé
 
-| # | Clé | Titre | Lot | Couches | Part vers | Critères | depends_on | Testable par |
-|---|-----|-------|-----|---------|-----------|----------|------------|--------------|
-| 1 | S1-{slug} | {titre} | {clé-du-lot} | {couches} | {cibles, ou « sans déploiement »} | criterion-1, criterion-2 | — | {point d'entrée} |
+| # | Clé | Titre | Couches | Part vers | Points | Critères | depends_on | Testable par |
+|---|-----|-------|---------|-----------|--------|----------|------------|--------------|
+| 1 | S1-{slug} | {titre} | {couches} | {cibles, ou « sans déploiement »} | {1, 3 ou 8} | criterion-1, criterion-2 | — | {point d'entrée} |
 
-### Lots
+### Checkpoints
 
-| # | Clé | Titre | Stories | Points | Critères | Décisions |
-|---|-----|-------|---------|--------|----------|-----------|
-| 1 | {clé-du-lot} | {ce qu'il livre} | S1, S2 | 11 | criterion-1, criterion-2 | {slugs, ou —} |
+| Clé | Titre | Cible | Attend (dependsOn) | Attendu par (dependents) |
+|-----|-------|-------|--------------------|--------------------------|
+| {clé-du-checkpoint} | {ce qui est en prod} | {cible} | S1-{slug}, {SPEC-n/clé} | S2-{slug} |
+
+Ou, sans checkpoint : « aucun — rien n'attend la mise en production ✓ ».
 
 ### Les stories
 
@@ -360,10 +364,10 @@ Réponds « ok » pour passer à l'écriture. »
 
 Sur des changements : applique-les tous, représente le plan entier et ses résumés, et redemande.
 
-Puis fige le plan approuvé. Garde pour chaque story : clé, titre, lot, couches, critères et leurs
+Puis fige le plan approuvé. Garde pour chaque story : clé, titre, couches, critères et leurs
 preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, et `depends_on` tels que
-l'utilisateur les a approuvés. Garde chaque lot : clé, titre et slugs de décisions, dans l'ordre
-de présentation.
+l'utilisateur les a approuvés. Garde chaque checkpoint : clé, titre, cible, `dependsOn` et
+`dependents`.
 
 ---
 
@@ -405,10 +409,11 @@ ci-dessous : ne l'écris pas dans un fichier.
 Appelle `story_plan` **une seule fois pour cette spec**, avec :
 
 - `specId` = {spec_ref} ;
-- `lots` = une entrée `{ key, title, decisions }` par lot approuvé, **dans l'ordre de
-  présentation**. Chacun prend le numéro de lot suivant de la spec. `decisions` porte les slugs
-  des décisions acceptées du lot, et s'omet quand il n'en a pas ;
-- `stories` = une entrée par story approuvée de CETTE spec, **dans l'ordre du plan**.
+- `stories` = une entrée par story approuvée de CETTE spec, **dans l'ordre du plan** ;
+- `checkpoints` = une entrée `{ key, title, target, dependsOn?, dependents? }` par checkpoint
+  approuvé, et rien quand le plan n'en pose pas : omets alors le champ.
+
+N'envoie jamais `lots` ni `lot` : le serveur les accepte encore, mais les ignore.
 
 L'appel est atomique : N stories, une transaction, une passe de résolution des dépendances.
 Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
@@ -428,10 +433,8 @@ Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
 - `complexity` : exactement `trivial`, `standard` ou `complex` ;
 - `targets` (tableau de noms de cibles) **ou** `noDeploy: true`, l'un ou l'autre, tel
   qu'approuvé à l'étape 2 ;
-- `lot` : la clé du lot de la story, telle que déclarée dans `lots` ;
 - `criteria` : les labels (`criterion-3`) des critères que la story porte, d'après le
-  rattachement de l'étape 2. Ils s'écrivent comme liens story → critère, seul endroit d'où se
-  lisent les critères d'un lot ;
+  rattachement de l'étape 2. Ils s'écrivent comme liens story → critère ;
 - `number` : **omets-le**. Il prend par défaut la place de la story dans l'appel, à la suite
   des stories déjà là, ce qui est l'ordre du plan que tu as donné ;
 - `storyPath` : **omets-le**. Il ne désigne qu'un fichier local non commité, et un plan qui le
@@ -443,17 +446,53 @@ Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
   ligne : elle se pose sur la spec par `spec_prioritize`. Dans une spec, les stories suivent
   l'ordre du plan.
 
+Chaque checkpoint donne une entrée de `checkpoints` :
+
+- `key` (obligatoire) : stockée, unique dans le projet ;
+- `title` (obligatoire) : ce qui est en production quand il est atteint ;
+- `target` (obligatoire) : une des cibles de production du projet ;
+- `dependsOn` : ce qu'il attend. Une clé de story du plan, la clé d'un checkpoint (du plan ou
+  déjà là), ou une story d'une autre spec (sa clé, ou `SPEC-n/clé`). Une story ne s'y attache
+  directement que si ses `targets` incluent la `target`, sinon le plan entier est refusé ;
+- `dependents` : les stories qui l'attendent, du plan ou `SPEC-n/clé`.
+
+Par exemple, un serveur qui doit être en prod avant que le desktop ne le lise :
+
+```json
+{
+  "specId": "SPEC-42",
+  "stories": [
+    { "key": "S1-servir-les-factures", "title": "Le serveur sert les factures",
+      "targets": ["server"], "complexity": "standard", "criteria": ["criterion-1"],
+      "files": ["…"], "body": "…" },
+    { "key": "S2-afficher-les-factures", "title": "Le desktop affiche les factures",
+      "targets": ["desktop"], "complexity": "standard", "criteria": ["criterion-2"],
+      "files": ["…"], "body": "…" }
+  ],
+  "checkpoints": [
+    { "key": "factures-servies-en-prod", "title": "Les factures sont servies en prod",
+      "target": "server", "dependsOn": ["S1-servir-les-factures"],
+      "dependents": ["S2-afficher-les-factures"] }
+  ]
+}
+```
+
+S2 ne dépend pas de S1 par `depends_on` : elle attend le checkpoint, donc la prod, et non la
+seule fusion de S1.
+
 ### Ce que le serveur répond
 
-**LE PLAN EST PROPOSÉ, PAS ÉCRIT.** Les stories, leurs critères et leurs liens de lot sont du
+**LE PLAN EST PROPOSÉ, PAS ÉCRIT.** Les stories, leurs critères et les checkpoints sont du
 cadrage. `story_plan`, `story_create`, `story_update`, `story_set_status` avec `retired` et les
-critères de `lot_create` inscrivent leur écriture dans la proposition ouverte unique de la spec
-et répondent `pending: true`, avec l'id, l'empreinte et le nombre d'opérations de la
+verbes `checkpoint_*` qui écrivent inscrivent leur écriture dans la proposition ouverte unique
+de la spec et répondent `pending: true`, avec l'id, l'empreinte et le nombre d'opérations de la
 proposition. Une telle story n'existe pas encore : `story_list` ne la montre pas, personne ne
-peut la réclamer, et son lot ne porte aucun critère venant d'elle. Elle n'est créée que quand un
-humain approuve la proposition sur la page d'approbation du serveur. Une réponse `pending` est
-le succès attendu de l'appel : ne la présente jamais comme des stories posées, planifiées ou
-prêtes.
+peut la réclamer, et `checkpoint_get` ne lit aucun de ses checkpoints. Stories, checkpoints et
+arêtes ne naissent ensemble que quand un humain approuve la proposition sur la page
+d'approbation du serveur, qui montre chaque checkpoint avec ce qu'il attend et ce qui l'attend.
+Les gardes sont rejouées à l'approbation : une clé de checkpoint prise entre-temps la refuse,
+en nommant la clé. Une réponse `pending` est le succès attendu de l'appel : ne la présente
+jamais comme des stories posées, planifiées ou prêtes.
 
 **AUCUN VERBE NE REMPLACE UN JEU DE STORIES ; CHACUN A SON ÉCRITURE.** Une spec ne possède pas
 ses stories : `spec_update` n'accepte pas `stories`, et la tentative est refusée. Quatre verbes,
@@ -474,8 +513,10 @@ pas de cinquième :
 un refus n'écrit RIEN, pas même les stories qui passaient. La réponse nomme la story ou l'objet
 en faute. Ce que le serveur refuse se lit dans sa réponse, et non dans ce skill : une story qui
 annonce plus de fichiers que le plafond du projet ; une story sans critère vivant ; une story
-sans cible ni `noDeploy`, ou avec les deux ; une clé déjà présente ou répétée ; un lot non
-déclaré ; un critère étranger à la spec ou retiré ; une décision inconnue ou non acceptée.
+sans cible ni `noDeploy`, ou avec les deux ; une clé déjà présente ou répétée ; un critère
+étranger à la spec ou retiré ; un checkpoint dont la cible n'est pas du projet ou dont la clé est
+prise ; une story attachée directement à un checkpoint d'une autre cible ; une arête qui ferme un
+cycle.
 
 Si `story_plan` répond par une erreur :
 
@@ -495,16 +536,22 @@ Puis, selon ce que nomme la réponse :
   rattachement à l'étape 2 et rappelle avec le plan entier ;
 - **une clé déjà présente** : cette clé est prise dans la spec. Ne tente PAS de remplacer le plan
   existant : donne une clé neuve à la story nouvelle, ajoute ce qui manque vraiment par
-  `story_create`, une story à la fois, et groupe des stories déjà planifiées en lot par
-  `lot_create` ;
-- **un lot que le plan ne déclare pas, ou un critère qui ne se résout pas dans la spec** :
-  corrige le rattachement à l'étape 2 et rappelle avec le plan entier ;
-- **une décision introuvable ou non acceptée** : relis-la par `decision_get`. Retire-la du lot si
-  elle ne tient plus, et dis-le, ou demande à l'utilisateur si le découpage tient sans elle ;
-- **`lots` ou `decisions` inconnus du serveur** (« unknown property ») : le serveur déployé ne
-  connaît pas encore les lots ou leurs décisions. Ne les abandonne jamais en silence : dis-le, et
+  `story_create`, une story à la fois, et pose un checkpoint sur des stories déjà planifiées par
+  `checkpoint_create` puis `checkpoint_dependency_add` et `checkpoint_dependent_add` ;
+- **un critère qui ne se résout pas dans la spec** : corrige le rattachement à l'étape 2 et
+  rappelle avec le plan entier ;
+- **une clé de checkpoint prise, ou une cible inconnue du projet** : relis `checkpoint_list` et
+  les cibles du projet, donne une clé libre ou une cible du projet, et rappelle avec le plan
+  entier ;
+- **la garde de cible** (la réponse nomme l'arête, la story et les deux cibles) : attache le
+  checkpoint à un prédécesseur de la bonne cible, ou change sa cible, avec l'accord de
+  l'utilisateur, puis rappelle avec le plan entier ;
+- **un cycle** (la réponse nomme le chemin) : retire l'arête qui le ferme, à l'étape 2 avec
+  l'utilisateur, puis rappelle avec le plan entier ;
+- **`checkpoints` inconnu du serveur** (« unknown property ») : le serveur déployé ne connaît
+  pas encore les checkpoints du découpage. Ne les abandonne jamais en silence : dis-le, et
   laisse l'utilisateur choisir entre mettre le serveur à jour d'abord, et découper sans eux
-  maintenant puis grouper plus tard par `lot_create`.
+  maintenant puis les poser par `checkpoint_create` et ses verbes d'arête.
 
 Arrête-toi. Ne rappelle jamais avec une partie du plan en espérant compléter (pour ajouter à un
 plan, c'est `story_create`), ne renomme jamais une clé pour passer une collision, et n'annonce
@@ -517,11 +564,16 @@ préparé.
 
 > Plan proposé, en attente d'approbation.
 >
-> | Clé | Titre | Lot | depends_on | Statut |
-> |-----|-------|-----|------------|--------|
-> | {clé} | {titre} | {numéro du lot} | {dépendances ou —} | ready |
+> | Clé | Titre | Points | depends_on | Statut |
+> |-----|-------|--------|------------|--------|
+> | {clé} | {titre} | {1, 3 ou 8} | {dépendances ou —} | ready |
 >
-> {N} stories en {L} lots proposées sur la spec {spec_ref} : {M} autonomes, {E} dépendance(s).
+> | Checkpoint | Cible | Attend | Attendu par |
+> |------------|-------|--------|-------------|
+> | {clé} | {cible} | {dependsOn} | {dependents} |
+>
+> {N} stories et {C} checkpoint(s) proposés sur la spec {spec_ref} : {M} autonomes,
+> {E} dépendance(s).
 > Chaque story porte sa section « Preuve ».
 > Proposition {empreinte}, {n} opération(s), en attente d'approbation. Rien de ce plan ne compte
 > encore : aucune story n'existe, aucune ne se réclame, et `spec_get` ne montre le plan que dans
