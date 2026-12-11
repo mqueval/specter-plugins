@@ -1,6 +1,6 @@
 ---
 name: grilling
-description: Interroge l'utilisateur sans relâche sur un plan, une spec ou une conception, une question à la fois avec une recommandation, jusqu'à une compréhension partagée ; écrit ce qui en sort dans la spec Specter (problème, approche, critères, refus, contraintes, questions ouvertes), en proposition qu'un humain approuve, et une décision durable dans le journal de décisions du dépôt (`docs/decisions.md`) par une PR, ou dans Specter si le dépôt n'en tient pas. À utiliser pour éprouver un plan avant de construire, ou sur « grill », « grilling », « cuisine-moi », « challenge le plan », « passe la spec au grill ».
+description: Interroge l'utilisateur sans relâche sur un plan, une spec ou une conception, une question à la fois avec une recommandation, jusqu'à une compréhension partagée ; écrit ce qui en sort dans la spec Specter (problème, approche, critères, refus, contraintes, questions ouvertes), en proposition qu'un humain approuve, et une décision durable dans le journal de décisions du dépôt (`docs/decisions.md`) par une PR, ou dans Specter si le dépôt n'en tient pas ; avant de conclure, fait relire ce cadrage à charge par un sous-agent neuf. À utiliser pour éprouver un plan avant de construire, ou sur « grill », « grilling », « cuisine-moi », « challenge le plan », « passe la spec au grill ».
 argument-hint: [SPEC-n ou sujet]
 ---
 
@@ -101,15 +101,71 @@ qui ça a été tranché.
   ligne du journal par une PR, comme ci-dessus, et rien vers Specter : ni `decision_propose`, ni
   `decision_accept`. Sans journal → `decision_propose` dans Specter, relu par `decision_list`
   ou `decision_find`. Ne jamais écrire la même décision aux deux endroits.
-- `note_add` seulement pour ce qui appartient à une autre entité, pas en substitut ; une note se
+- `note_add` seulement pour ce qui appartient à une autre entité, pas en substitut, à une
+  exception près : les listes brutes de la relecture à charge (plus bas) vont en note sur la
+  spec, car elles sont la trace d'une présentation et non un fait sur le système. Une note se
   relit par `note_list` et par le `_get` de son entité.
 
 ## Pour conclure
 
-Faire la passe de dépôt, puis relire la spec par `spec_get` : son bloc `pending` porte ce qui
-a été écrit. Dire les libellés créés (chaque critère avec sa preuve), les slugs, les lignes du journal et la PR, et que la
-proposition attend l'approbation de l'utilisateur. Sur son accord, `spec_advance` jusqu'à
-`ready`.
+Dans cet ordre : la passe de dépôt, la relecture à charge, la conclusion.
+
+**La passe de dépôt.** Faire la passe de dépôt, puis relire la spec par `spec_get` : son bloc
+`pending` porte ce qui a été écrit. Cette passe, comme la preuve demandée avant
+`criterion_add`, reste la tienne ; les quatre listes de la relecture sont les consignes du
+sous-agent, pas les tiennes.
+
+**La relecture à charge.** Elle tourne dès qu'une spec reçoit du cadrage, y compris celle que
+l'interview crée par `spec_create` (plus bas). Une interview sans serveur Specter ne présente
+rien à l'approbation, et n'en a pas. Elle part à un sous-agent `Agent` neuf, jamais un fork :
+il ne reçoit pas la conversation. On lui donne, dans le texte de son appel et jamais par un
+fichier, ceci et rien d'autre :
+
+- les quatre listes ci-dessous, telles qu'elles sont écrites ;
+- la référence de la spec ;
+- le cadrage tel que la conclusion le présenterait : la proposition ouverte de la spec, relue
+  par `spec_get` juste avant, et les décisions de l'interview (les lignes du journal et leur
+  PR, ou les slugs proposés) ;
+- chaque dépôt que la spec touche, avec la référence de sa branche principale à jour (par
+  exemple `origin/main` après un `git fetch`).
+
+Ni ton relevé, ni ton raisonnement, ni exemple, ni liste en plus. Il est en lecture seule :
+il n'écrit ni fichier, ni rien dans Specter. Il rend ces quatre listes, sans avis ni verdict
+sur le cadrage :
+
+1. les valeurs et affirmations sans source ;
+2. les conditionnels qu'une lecture du code ou une commande trancherait maintenant ;
+3. les options écartées sans confrontation aux décisions acceptées ;
+4. les critères dont la preuve nommée ne trancherait pas le then.
+
+**Le tri.**
+
+- Les listes brutes se déposent d'abord en note sur la spec, telles que le sous-agent les a
+  rendues : `note_add`, `entityType` `spec`, `type` `observation`.
+- Ce qui ne demande pas de choix d'intention se corrige, et se liste en une ligne : le cadrage
+  dans la même proposition ouverte ; une décision ou une evidence là où elle est écrite, selon
+  la table des dépôts.
+- Ce qui demande un choix d'intention devient une question posée avec la conclusion, jamais
+  une correction listée.
+- Le reste se présente comme faiblesse restante, et s'écrit en risque de la spec par
+  `spec_item_add` (`collection` `risks`), dans la proposition ouverte.
+- Chaque entrée des listes brutes se retrouve dans au moins l'une des trois parties de la
+  section « Relecture à charge » : aucune n'est écartée en silence. Toute correction appliquée
+  se liste dans « trouvé et corrigé » ; une entrée dont la correction ne lève pas le défaut
+  (une reformulation, par exemple) reste aussi une faiblesse.
+- Entre l'appel au sous-agent et la conclusion, la proposition ouverte ne reçoit rien d'autre
+  que les corrections listées et les faiblesses écrites en risques.
+
+**Une seule relecture par spec et par session.** Une reprise de l'interview de la même spec,
+dans la même session, n'appelle pas le sous-agent et ne dépose pas de nouvelle note : sa
+conclusion renvoie à la section « Relecture à charge » de la première. Un grilling repris
+dans une autre session est un nouveau grilling, avec sa propre relecture.
+
+**La conclusion.** Relire la spec par `spec_get`. Dire les libellés créés (chaque critère avec
+sa preuve), les slugs, les lignes du journal et la PR, et que la proposition attend
+l'approbation de l'utilisateur. La conclusion porte une section « Relecture à charge » en
+trois parties : trouvé et corrigé, une ligne chacun ; questions d'intention ; faiblesses
+restantes. Une partie vide se dit vide.
 
 Sans spec où écrire : si l'interview cadre un travail neuf, relire les titres de `spec_list`
 pour vérifier qu'aucune ne le couvre déjà, puis `spec_create`, `description` portant la
