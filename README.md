@@ -31,7 +31,7 @@ Avant de conclure, après sa dernière passe de dépôt, l'interview fait relire
 
 ### `/specter:sprint-plan`
 
-Découpe une spec Specter en stories verticales et autonomes : `/specter:sprint-plan SPEC-n`, ou sans argument pour choisir parmi les specs cadrées du projet. Chaque story est une coupe fine à travers les couches qu'elle touche. Le plan signale les dépendances, les fichiers partagés, les fichiers numérotés en séquence (les migrations) et les critères qu'aucune story ne porte. Il groupe les stories en lots.
+Découpe une spec Specter en stories verticales et autonomes : `/specter:sprint-plan SPEC-n`, ou sans argument pour choisir parmi les specs cadrées du projet. Chaque story est une coupe fine à travers les couches qu'elle touche. Le plan signale les dépendances, les fichiers partagés, les fichiers numérotés en séquence (les migrations) et les critères qu'aucune story ne porte. Il ne groupe pas les stories : il pose un checkpoint, facultatif, seulement là où une story doit attendre la mise en production, et montre ce que chacun attend et qui l'attend.
 
 Le plan se présente et attend le « ok » de l'utilisateur. Il s'écrit ensuite dans Specter par `story_plan`, en proposition qu'un humain approuve, sans aucun fichier sur le disque. Le corps de chaque story porte une section « Preuve », critère par critère. Une story dont un critère ne nomme pas sa preuve est refusée, avec le nom du critère, et rien ne s'écrit. Le skill demande le MCP Specter.
 
