@@ -27,6 +27,8 @@ Ce qui en sort est écrit dans la spec Specter par son serveur MCP (problème, a
 
 Chaque critère s'écrit avec la preuve qui le tranchera, à la fin de son « alors » : « … Preuve : <test nommé> » ou « … Preuve : recette humaine ». Devant un critère sans preuve, l'interview la demande avant de l'écrire.
 
+Avant de conclure, après sa dernière passe de dépôt, l'interview fait relire le cadrage à charge par un sous-agent neuf, qui ne reçoit pas la conversation. Il reçoit la proposition ouverte, les décisions de l'interview et les dépôts que la spec touche, à leur branche principale à jour, et rend quatre listes, sans avis : les valeurs et affirmations sans source, les conditionnels qu'une lecture du code ou une commande trancherait maintenant, les options écartées sans confrontation aux décisions acceptées, les critères dont la preuve ne trancherait pas. Ses listes vont en note sur la spec. Ce qui ne demande pas de choix d'intention se corrige là où c'est écrit, le cadrage dans la proposition ; un choix d'intention devient une question ; le reste s'écrit en risque. La conclusion porte une section « Relecture à charge ». Une reprise de la même spec dans la même session ne relance pas la relecture.
+
 ### `/specter:sprint-plan`
 
 Découpe une spec Specter en stories verticales et autonomes : `/specter:sprint-plan SPEC-n`, ou sans argument pour choisir parmi les specs cadrées du projet. Chaque story est une coupe fine à travers les couches qu'elle touche. Le plan signale les dépendances, les fichiers partagés, les fichiers numérotés en séquence (les migrations) et les critères qu'aucune story ne porte. Il groupe les stories en lots.
