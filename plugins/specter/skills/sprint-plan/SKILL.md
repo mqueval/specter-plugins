@@ -36,8 +36,10 @@ applique ses règles en plus des siennes. Il ne lit rien d'autre de ce fichier.
 cadrées du projet et demande laquelle découper.
 
 **Sortie** : les stories approuvées s'écrivent dans Specter **et nulle part ailleurs**, par
-`story_plan`, chacune avec son corps (`body`) complet. Aucun fichier n'est écrit. Le plan est du
-cadrage : `story_plan` l'inscrit dans la proposition ouverte de la spec et répond `pending`.
+`story_plan`, chacune avec son corps (`body`) complet, et avec elles les checkpoints du plan,
+seulement là où quelque chose doit attendre la mise en production. Aucun fichier n'est écrit.
+Le plan est du cadrage : `story_plan` l'inscrit dans la proposition ouverte de la spec et
+répond `pending`.
 Aucune story n'existe, ni ne se réclame, avant qu'un humain approuve la proposition sur la page
 d'approbation du serveur Specter. Le skill le dit, au lieu d'annoncer le découpage comme fait.
 
