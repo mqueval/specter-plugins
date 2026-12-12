@@ -119,16 +119,19 @@ Un projet peut écrire dans son dépôt des règles que le découpage applique e
 c'est la rubrique « Découpage » de son protocole de story. Lis le fichier `docs/workflow.md` du
 dépôt où tourne la session. Dans sa section `## Protocole de story`, lis la sous-rubrique
 « Découpage » (`### Découpage`), jusqu'au titre suivant de même niveau ou de niveau supérieur.
-Ne lis rien d'autre du fichier.
+Ne lis rien d'autre du fichier : cette borne est la tienne, celle de l'auteur du plan.
 
-- **La rubrique existe** : ses règles s'appliquent à l'étape 2, à chaque story et à chaque
-  passe, et à l'étape 3, au corps de chaque story. Ce peut être, par exemple, une numérotation
-  que le projet impose, ou des sections qu'il ajoute au corps. Elles s'ajoutent aux règles de ce
-  skill sans en retirer aucune. Une règle du projet qui en contredirait une (la preuve, la
-  couverture, l'autonomie, le registre unique) ne s'applique pas en silence : signale la
-  contradiction à l'utilisateur, qui tranche.
+- **La rubrique existe** : ses règles s'appliquent à l'étape 2, à chaque story, à chaque passe
+  et au corps de chaque story. Ce peut être, par exemple, une numérotation que le projet impose,
+  ou des sections qu'il ajoute au corps. Elles s'ajoutent aux règles de ce skill sans en retirer
+  aucune. Une règle du projet qui en contredirait une (la preuve, la couverture, l'autonomie, le
+  registre unique) ne s'applique pas en silence : signale la contradiction à l'utilisateur, qui
+  tranche.
 - **Ni fichier, ni section, ni rubrique** : rien de plus, le découpage suit ses seules règles. Ne
-  cherche pas ces règles ailleurs, ni dans le reste du fichier.
+  cherche pas ces règles ailleurs, ni dans le reste du fichier : cette borne aussi est la tienne.
+
+Ces deux bornes ne valent que pour toi. Seul le sous-agent de la relecture à charge (étape 2) lit
+autre chose de ce protocole, selon sa consigne.
 
 ### Les cas qui arrêtent ou qui demandent
 
@@ -179,7 +182,7 @@ Sur [n] ou des corrections : applique-les, représente le résumé, redemande.
 
 ---
 
-## Étape 2 — Découper, et faire valider avant toute écriture
+## Étape 2 — Découper, et faire valider avant d'écrire le plan
 
 ### Les règles, sans exception
 
@@ -254,6 +257,9 @@ chacune :
 
 ### Les passes, avant de présenter
 
+Ces six passes sont les tiennes. Les cinq listes de la relecture à charge, plus bas, sont la
+consigne d'un sous-agent, pas des passes de plus pour toi.
+
 1. **Autonomie et conflits.**
    - Chaque `depends_on` non vide est une odeur de découpage : tente un redécoupage qui la fait
      disparaître. Ne garde la dépendance que si elle est vraiment inévitable, avec sa
@@ -311,6 +317,80 @@ chacune :
    - **Pas de cycle.** Les arêtes des checkpoints et les `depends_on` des stories forment un
      seul graphe : une arête qui le ferme refuse le plan entier, en nommant le chemin.
 
+### Le corps de chaque story
+
+Après les passes, **compose en mémoire le corps complet de chaque story du plan** sur la
+structure de `./templates/story-template.md`. Remplis chaque section à partir de la spec et de la
+définition de la story. La section « Preuve » porte une ligne par critère, avec la preuve recopiée
+telle quelle de la fin du then (les mots qui suivent « Preuve : »). Les sections que la rubrique
+« Découpage » du projet ajoute au corps s'y écrivent aussi, à la place qu'elle leur donne, sinon
+après « Notes techniques ». Ce markdown est ce que relit le sous-agent de la relecture à charge,
+puis ce qui part dans le champ `body` de `story_plan` à l'étape 3 : ne l'écris pas dans un
+fichier.
+
+### La relecture à charge
+
+Elle ne tourne que si le plan ne compte **aucune story refusée** par la passe de la preuve : un
+plan qui ne s'écrira pas ne se présente pas à l'approbation. Il se présente pour voir, sans
+sous-agent ni note, et la relecture tournera au découpage relancé une fois les preuves complétées
+par `/specter:grilling`. Si un changement demandé après une telle présentation lève le dernier
+refus, la relecture tourne avant la représentation, qui est alors la première présentation à
+l'approbation.
+
+Elle part à un sous-agent `Agent` neuf, jamais un fork : il ne reçoit pas la conversation. On lui
+donne, dans le texte de son appel et jamais par un fichier (ce skill n'en écrit aucun), ceci et
+rien d'autre :
+
+- les cinq listes ci-dessous, telles qu'elles sont écrites ;
+- où lire le protocole du projet : la section `## Protocole de story` du `docs/workflow.md` du
+  dépôt où tourne la session, pour ce qu'elle dit de la mise en production. Sans cette section
+  dans le dépôt de la session, la consigne le dit : la liste 5 n'a alors que les cibles des
+  stories ;
+- la référence de la spec ;
+- le plan tel que tu le présenterais, sans sa section « Autonomie, conflits, couverture et
+  preuve », qui est ton relevé, et le corps de chaque story tel que tu l'as composé ;
+- chaque dépôt que la spec touche, avec la référence de sa branche principale à jour (par
+  exemple `origin/main` après un `git fetch`).
+
+Ni ton relevé, ni ton raisonnement, ni exemple, ni liste en plus. Il est en lecture seule : il
+n'écrit ni fichier, ni rien dans Specter. Il lit la spec lui-même dans Specter, et rend ces cinq
+listes, sans avis ni verdict sur le plan :
+
+1. ce que le code contredit dans le plan ou les corps : fichiers absents ou oubliés d'après une
+   recherche sur la branche principale, valeurs, numéros, chemins ;
+2. ce qu'une story retire ou change, et ce que cela portait, sans qu'un critère le couvre ;
+3. les contraintes et refus de la spec que rien ne garantit, faute d'un critère dont la preuve
+   échouerait s'ils étaient violés ;
+4. les couplages entre stories qui ne passent par aucun fichier partagé : un type, un contrat ou
+   une donnée qu'une story change et qu'une autre consomme ;
+5. ce qui casse pendant la mise en production : les versions qui coexistent, ce qui est déjà en
+   service face à ce que la story livre, d'après les cibles des stories et ce que le protocole du
+   projet en dit.
+
+**Le tri.**
+
+- Les listes brutes se déposent d'abord en note sur la spec, telles que le sous-agent les a
+  rendues, sans rien y ajouter : `note_add`, `entityType` `spec`, `type` `observation`, `summary`
+  « Relecture à charge du découpage : listes brutes du sous-agent, avant le tri », et les listes
+  dans `details`.
+- Ce qui ne demande pas de choix d'intention se corrige dans le plan ou les corps, et se liste en
+  une ligne.
+- Ce qui demande un choix d'intention devient une question posée avec la présentation, jamais une
+  correction listée.
+- Le reste se présente comme faiblesse restante. Les faiblesses restantes s'écrivent en risques
+  de la spec à l'étape 3, après le plan, jamais avant.
+- Le tri ne retire jamais d'un corps sa section « Preuve », ni les sections que la rubrique
+  « Découpage » du projet y ajoute.
+- Chaque entrée des listes brutes se retrouve dans au moins l'une des trois parties de la section
+  « Relecture à charge » : aucune n'est écartée en silence. Toute correction appliquée se liste
+  dans « trouvé et corrigé » ; une entrée dont la correction ne lève pas le défaut (une
+  reformulation, par exemple) reste aussi une faiblesse.
+
+**Une seule relecture, avant la première présentation à l'approbation.** Une représentation
+après des changements demandés par l'utilisateur n'en relance pas, ni un retour à l'étape 2 après
+un refus de `story_plan` : le sous-agent n'est appelé qu'une fois, et une seule note de listes
+brutes se dépose sur la spec.
+
 ### Présenter
 
 Présente le plan dans ce format exact :
@@ -354,20 +434,34 @@ Fichiers : {les fichiers qu'elle crée ou modifie}
   chaque critère nomme sa preuve ✓ »
 - **Règles du projet :** « rubrique Découpage appliquée — {ce qu'elle a changé au plan} », plus
   chaque contradiction signalée, ou « aucune rubrique Découpage dans le protocole du projet »
+
+### Relecture à charge
+
+- **Trouvé et corrigé :** « {ce que le sous-agent a relevé} — {la correction, au plan ou au corps
+  de Sx} », une ligne chacun, ou « vide »
+- **Questions d'intention :** « {la question} — {ce qui en dépend dans le plan} », ou « vide »
+- **Faiblesses restantes :** « {la faiblesse} », une ligne chacune, ou « vide »
+
+Ou, quand le plan compte une story refusée : « pas de relecture — ce plan ne s'écrira pas ».
 ```
 
 S'il y a une story refusée, dis-le juste après le tableau : « Ce plan ne s'écrira pas tant que
 {criterion-n, …} ne nomment pas leur preuve. »
 
-Demande : « Valide ce plan, ou dis ce qu'il faut réordonner, fusionner, couper ou renommer.
-Réponds « ok » pour passer à l'écriture. »
+Demande : « Valide ce plan, ou dis ce qu'il faut réordonner, fusionner, couper ou renommer, et
+réponds aux questions d'intention. Réponds « ok » pour passer à l'écriture. Les faiblesses
+restantes, s'il y en a, s'écriront en risques de la spec, après le plan. »
 
-Sur des changements : applique-les tous, représente le plan entier et ses résumés, et redemande.
+Sur des changements, réponses aux questions d'intention comprises : applique-les tous, au plan
+et aux corps qu'ils touchent, représente le plan entier et ses résumés, et redemande. La
+représentation garde la section « Relecture à charge » de la première présentation, sans nouvel
+appel au sous-agent, et liste les changements faits depuis.
 
 Puis fige le plan approuvé. Garde pour chaque story : clé, titre, couches, critères et leurs
-preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, et `depends_on` tels que
-l'utilisateur les a approuvés. Garde chaque checkpoint : clé, titre, cible, `dependsOn` et
-`dependents`.
+preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, `depends_on` et son corps, tels
+que l'utilisateur les a approuvés, avec les changements qu'il a demandés. Garde chaque
+checkpoint : clé, titre, cible, `dependsOn` et `dependents`. Garde les faiblesses restantes de
+la relecture à charge : l'étape 3 les écrit en risques.
 
 ---
 
@@ -384,25 +478,19 @@ de l'étape 1. Si une story en porte un :
 >
 > - Sx — criterion-n ne nomme pas de preuve ({raison}).
 >
-> `story_plan` n'a pas été appelé : rien n'est écrit dans Specter, ni ailleurs.
+> `story_plan` n'a pas été appelé : rien n'est écrit dans Specter, ni ailleurs{, hors la note
+> des listes brutes de la relecture à charge, déposée sur la spec avant la présentation}.
 >
 > Pour débloquer : écrire la preuve à la fin du then de chaque critère nommé (« … Preuve :
 > <test nommé> » ou « … Preuve : recette humaine ») par `/specter:grilling`, la faire approuver,
 > puis relancer le découpage.
 
+La partie entre accolades ne se dit que si la relecture à charge a tourné, c'est-à-dire si un
+changement demandé après la présentation a rattaché un critère sans preuve.
+
 Arrête-toi. N'écris jamais le reste du plan sans la story refusée, ni la story sans son
 critère : le critère deviendrait orphelin. N'écris pas non plus le critère toi-même, car le
 grilling est l'endroit où les critères s'écrivent.
-
-### Le corps de chaque story
-
-Pour chaque story approuvée, **compose son corps complet en mémoire** sur la structure de
-`./templates/story-template.md`. Remplis chaque section à partir de la spec et de la définition
-de la story. La section « Preuve » porte une ligne par critère, avec la preuve recopiée telle
-quelle de la fin du then (les mots qui suivent « Preuve : »). Les sections que la rubrique
-« Découpage » du projet ajoute au corps s'y écrivent aussi, à la place qu'elle leur donne,
-sinon après « Notes techniques ». Ce markdown est ce qui part dans le champ `body`
-ci-dessous : ne l'écris pas dans un fichier.
 
 ### L'appel
 
@@ -421,8 +509,9 @@ Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
 - `key` (obligatoire) : la clé de la story, celle contre laquelle `dependsOn` se résout ; unique
   dans la spec ;
 - `title` (obligatoire) : le titre ;
-- `body` : le **corps complet de la story**, composé ci-dessus. C'est la livraison elle-même, et
-  non une copie : celui qui livre la story lit ce corps dans Specter ;
+- `body` : le **corps complet de la story**, composé à l'étape 2, relu par le sous-agent et figé
+  avec le plan. C'est la livraison elle-même, et non une copie : celui qui livre la story lit ce
+  corps dans Specter ;
 - `description` : le résumé de la story en une ligne (facultatif) ;
 - `files` : la liste de ses fichiers (chemins relatifs au dépôt) ;
 - `dependsOn` : les clés approuvées de `depends_on`. Les clés de la même spec ET d'une **autre
@@ -526,6 +615,8 @@ Si `story_plan` répond par une erreur :
 > que la spec avait déjà sont intactes. Rien n'a été écrit ailleurs non plus : ce sprint n'est
 > PAS planifié. Un refus couvre aussi la proposition : l'opération a été jouée contre la version
 > approuvée plus chaque opération déjà en attente, et rien n'a été ajouté à la proposition.
+> Seule la note des listes brutes de la relecture à charge est déjà sur la spec : elle a été
+> déposée avant la présentation.
 
 Puis, selon ce que nomme la réponse :
 
@@ -553,9 +644,23 @@ Puis, selon ce que nomme la réponse :
   laisse l'utilisateur choisir entre mettre le serveur à jour d'abord, et découper sans eux
   maintenant puis les poser par `checkpoint_create` et ses verbes d'arête.
 
+Un retour à l'étape 2 représente le plan sans nouvelle relecture à charge : ses changements se
+listent à la représentation, et l'utilisateur les valide par son « ok » avant le nouvel appel.
+
 Arrête-toi. Ne rappelle jamais avec une partie du plan en espérant compléter (pour ajouter à un
 plan, c'est `story_create`), ne renomme jamais une clé pour passer une collision, et n'annonce
 jamais le plan comme fait.
+
+### Les faiblesses restantes, en risques
+
+Une fois que la dernière écriture du plan a répondu `pending` (`story_plan`, ou, sur le chemin
+d'une clé déjà présente, le dernier `story_create` ou verbe de checkpoint), écris les faiblesses
+restantes de la relecture à charge en risques de la spec, par un seul `spec_item_add` :
+`collection` `risks`, une entrée par faiblesse dans `entries`, chacune avec sa `description`
+telle que la présentation l'a dite, `status` `open` et `isBlocking` `false`. Elles entrent dans
+la même proposition ouverte, juste après le plan, et rien d'autre ne s'y écrit entre les deux.
+Après le plan, jamais avant : un refus de `story_plan` n'ajoute ainsi rien à la proposition.
+Sans faiblesse restante, rien ne s'écrit ici.
 
 ### Rendre compte
 
@@ -575,6 +680,8 @@ préparé.
 > {N} stories et {C} checkpoint(s) proposés sur la spec {spec_ref} : {M} autonomes,
 > {E} dépendance(s).
 > Chaque story porte sa section « Preuve ».
+> Relecture à charge : listes brutes du sous-agent en note sur la spec ; faiblesses restantes
+> écrites en risques dans la même proposition : {risk-n — description}, … — ou « aucune ».
 > Proposition {empreinte}, {n} opération(s), en attente d'approbation. Rien de ce plan ne compte
 > encore : aucune story n'existe, aucune ne se réclame, et `spec_get` ne montre le plan que dans
 > son bloc `pending`.
