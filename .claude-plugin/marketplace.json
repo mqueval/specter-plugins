@@ -8,7 +8,7 @@
     {
       "name": "specter",
       "source": "./plugins/specter",
-      "description": "/specter:handoff, la note de reprise qui remplace la compaction, avec sa bande au-dessus de la saisie ; /specter:grilling, l'interview qui éprouve un plan, dépose ce qui en sort dans Specter, chaque critère avec sa preuve, et le fait relire à charge par un sous-agent neuf avant de conclure ; /specter:sprint-plan, le découpage d'une spec en stories verticales, qui exige la preuve de chaque critère ; /specter:orchestrate, le pilote qui enchaîne sur un seul go les stories qui précèdent un nœud, chacune dans sa sous-session, avec la preuve du protocole du projet rejouée et une relecture neuve."
+      "description": "/specter:handoff, la note de reprise qui remplace la compaction, avec sa bande au-dessus de la saisie ; /specter:grilling, l'interview qui éprouve un plan, dépose ce qui en sort dans Specter, chaque critère avec sa preuve, et le fait relire à charge par un sous-agent neuf avant de conclure ; /specter:sprint-plan, le découpage d'une spec en stories verticales, qui exige la preuve de chaque critère et fait relire son plan à charge par un sous-agent neuf avant de le présenter ; /specter:orchestrate, le pilote qui enchaîne sur un seul go les stories qui précèdent un nœud, chacune dans sa sous-session, avec la preuve du protocole du projet rejouée et une relecture neuve."
     }
   ]
 }
