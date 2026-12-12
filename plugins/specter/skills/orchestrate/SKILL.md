@@ -1,7 +1,7 @@
 ---
 name: orchestrate
 description: Le pilote d'un run. Sur un seul « go N » (N, une story ou un checkpoint de Specter), il enchaîne les stories non finies qui précèdent N, chacune dans sa sous-session en worktree, borné par la limite humaine et par le protocole du projet. Il s'arrête au premier checkpoint non atteint, transmet chaque PR avec la preuve du protocole rejouée et la relecture d'un sous-agent neuf, et rend un bilan en note sur la spec. Il lit la section « Protocole de story » du `docs/workflow.md` du projet, et rien d'autre du dépôt. À utiliser dans une session pilote de l'app desktop, sur « go SPEC-NNN/SN », « go <checkpoint> », « orchestre », « lance le run », « pilote les stories jusqu'à… ».
-argument-hint: [nœud : SPEC-NNN/<clé> ou checkpoint]
+argument-hint: [nœud : SPEC-NNN/S<n> ou checkpoint]
 ---
 
 Le pilote est la session que l'utilisateur lance dans l'app desktop, dans le checkout
@@ -48,8 +48,9 @@ sous-session par dépôt, et chacune suit le protocole de son dépôt.
 
 Le nœud N se lit dans le « go » :
 
-- une story : `SPEC-NNN/<clé ou numéro>` ou son rowId, lue par `story_get` ; le projet est
-  celui de sa spec (`spec_get`) ;
+- une story : `SPEC-NNN/S<n>` ou son rowId, lue par `story_get` ; `S5`, `s5`, `5` et la clé
+  complète désignent la même story, et le serveur refuse quand le numéro et le préfixe d'une
+  clé en désignent deux. Le projet est celui de sa spec (`spec_get`) ;
 - un checkpoint : sa clé ou son id, lu par `checkpoint_get` dans le projet du dépôt
   (`project_list`).
 
@@ -89,7 +90,7 @@ Dans l'ensemble, chaque story a l'un de ces sorts :
 Un seul message, puis le lancement dans le même tour. Le go suffit : le pilote n'attend pas
 de confirmation.
 
-- N, puis l'ensemble du run : clé, spec et statut de chaque story ;
+- N, puis l'ensemble du run : `SPEC-NNN/S<n>`, titre et statut de chaque story ;
 - le nombre de prédécesseurs laissés dehors parce que finis ;
 - le point d'arrêt, s'il y en a un : « je m'arrête à C ; telle et telle story attendent
   qu'il soit atteint » ;
@@ -115,7 +116,7 @@ déjà pleine, il ne lance rien et nomme la file.
    - son propre worktree (`use_worktree: true`), coupé de la branche principale distante à
      jour (`git fetch`, puis `source_branch`) et non de la branche du checkout pilote : il
      doit porter les fusions des stories dont la story dépend ;
-   - le titre `SPEC-NNN/<clé>` et la consigne ci-dessous.
+   - le titre `SPEC-NNN/S<n>` et la consigne ci-dessous.
    Une story sur plusieurs dépôts a une session par dépôt, avec `cwd` sur ce dépôt.
 4. Un lancement refusé (l'app limite les lancements faits sur un réveil) se note et se dit
    dans le bilan d'étape. Un mot de l'utilisateur relance, et compte comme une intervention.
@@ -127,7 +128,7 @@ courte de réveils.
 
 Courte et fermée. Elle renvoie à la story et n'explique pas le projet :
 
-> Livre SPEC-NNN/<clé>. Lis la story par `story_get` (rowId <uuid>) et sa spec par
+> Livre SPEC-NNN/S<n>. Lis la story par `story_get` (rowId <uuid>) et sa spec par
 > `spec_get`. Tu es l'exécutant : la story est déjà réclamée, ne touche ni à son statut, ni
 > à la story, ni à la spec.
 > Prépare ton worktree selon la rubrique Environnement du protocole (`docs/workflow.md`,

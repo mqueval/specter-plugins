@@ -1,9 +1,8 @@
 ---
-key: {{clé-de-la-story}}
 title: {{titre-de-la-story}}
 status: ready
 spec-ref: {{spec-ref}}
-depends_on: []          # clés des stories préalables : [] est la cible (verticale et autonome) ; une clé ici est une odeur de découpage à justifier
+depends_on: []          # stories préalables : le slug d'une story du plan, ou S<n> / SPEC-n/S<n> d'une story déjà là ; [] est la cible (verticale et autonome), une référence ici est une odeur de découpage à justifier
 complexity: standard    # trivial | standard | complex : 1, 3 ou 8 points
 waits_for: []           # clés des checkpoints que la story attend (dependents du checkpoint) : facultatif, seulement quand elle doit attendre la prod
 targets: []             # cibles de production de la story, parmi celles du projet — OU no_deploy: true, jamais les deux

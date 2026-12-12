@@ -96,8 +96,10 @@ Des **champs structurés de l'objet rendu par `spec_get`**, lus tels quels : il 
 - Le contexte du code : `codebaseContext`, les fichiers, modules et conventions que la spec a
   déjà relevés. Il nourrit la liste des fichiers et la passe des carrefours de l'étape 2.
 - Les stories déjà là : le tableau `stories`, avec leur statut par `story_list`. Elles ne se
-  remplacent pas : le plan n'ajoute que ce qui manque, sous des clés neuves, au numéro suivant.
-  Les critères qu'elles portent déjà comptent dans la passe de couverture.
+  remplacent pas : le plan n'ajoute que ce qui manque, sous des slugs neufs ; le serveur leur
+  donne les numéros suivants. Les critères qu'elles portent déjà comptent dans la passe de
+  couverture. Cite chacune par son libellé : le préfixe `S<n>` de sa clé, lettre comprise
+  (`S5-…` se cite `S5`, `S1b-…` se cite `S1b`), ou `#<numéro>` pour une clé hors norme (`#3`).
 
 ### La preuve de chaque critère
 
@@ -235,10 +237,14 @@ Sur [n] ou des corrections : applique-les, représente le résumé, redemande.
 Tire les stories verticales et autonomes des critères et de la solution de la spec. Pour
 chacune :
 
-- **Clé** : `S{N}-{slug-du-comportement}`, au numéro suivant de la spec. Le slug nomme le
-  COMPORTEMENT, pas une couche : `S1-creer-une-facture`, `S2-envoyer-la-facture`,
-  `S3-consulter-l-historique`, chacune de bout en bout ; jamais `S1-modele`, `S2-api`,
-  `S3-ecran`. La clé ne change plus.
+- **Slug** : le COMPORTEMENT, pas une couche : `creer-une-facture`, `envoyer-la-facture`,
+  `consulter-l-historique`, chacun de bout en bout ; jamais `modele`, `api`, `ecran`. Des mots
+  ascii en minuscules reliés par un seul tiret, 60 caractères au plus, ni purement numérique,
+  ni commençant par `s` suivi d'un chiffre, et unique dans le plan. Tu ne fabriques ni la clé
+  ni le numéro : quand le plan entre dans la proposition, le serveur préfixe le slug par `S<n>`,
+  `n` à la suite de la
+  spec (stories retirées et annulées comprises), dans l'ordre du plan. La clé `S<n>-<slug>`
+  qu'il rend ne change plus.
 - **Titre** en une ligne.
 - **Couches touchées** : parmi Données, Service, API, Écran, Test.
 - **Où elle part** : ses cibles de production (`targets`), lues sur les fichiers qu'elle touche,
@@ -250,8 +256,9 @@ chacune :
 - **Testable par** : son point d'entrée de test.
 - **Ses fichiers**, créés ou modifiés, nommés un par un, au mieux d'après la spec et les
   conventions du code : la passe des conflits en a besoin.
-- **`depends_on`** : vide par défaut. N'y mets une clé que si la story ne peut vraiment pas
-  partir avant la fusion d'une autre, avec la raison.
+- **`depends_on`** : vide par défaut. N'y mets une référence que si la story ne peut vraiment
+  pas partir avant la fusion d'une autre, avec la raison : le slug d'une story du plan, ou une
+  story déjà là (`S<n>`, sa clé, ou `SPEC-n/S<n>` pour une autre spec).
 - **Complexité** : `trivial`, `standard` ou `complex`, jugée sur la nouveauté et le risque de la
   logique, pas sur le nombre de lignes. Elle fait les points de la story : 1, 3 ou 8.
 
@@ -287,7 +294,7 @@ consigne d'un sous-agent, pas des passes de plus pour toi.
      spec existe pour permettre. Ne le renvoie jamais « à vérifier à la clôture » : c'est
      cette formule qui le rend invisible.
 4. **Preuve.** Pour chaque story, liste ses critères et leur preuve. Une story qui porte un
-   critère de la liste « sans preuve » de l'étape 1 est **refusée** : « Sx refusée :
+   critère de la liste « sans preuve » de l'étape 1 est **refusée** : « {slug} refusée :
    criterion-n ne nomme pas de preuve ({raison}) ». Un plan qui compte une story refusée se
    présente, mais ne s'écrira pas.
 5. **Règles du projet.** Quand la rubrique « Découpage » existe, vérifie chaque story contre
@@ -308,9 +315,11 @@ consigne d'un sous-agent, pas des passes de plus pour toi.
      le nouveau déployé. Jamais un jalon pour la forme, dont rien ne dépend.
    - Pour chacun : une `key` en kebab-case, **stockée et unique dans le projet** (vérifie par
      `checkpoint_list` qu'elle est libre) ; un `title` qui nomme ce qui est en production ; une
-     `target`, l'une des cibles du projet ; `dependsOn`, ce qu'il attend : une clé de story du
-     plan, la clé d'un checkpoint (du plan ou déjà là), ou une story d'une autre spec (sa clé,
-     ou `SPEC-n/clé`) ; `dependents`, les stories qui l'attendent : du plan, ou `SPEC-n/clé`.
+     `target`, l'une des cibles du projet ; `dependsOn`, ce qu'il attend : le slug d'une story
+     du plan, la clé d'un checkpoint (du plan ou déjà là), ou une story déjà là (`S<n>`, sa
+     clé, ou `SPEC-n/S<n>` pour une autre spec) ; `dependents`, les stories qui l'attendent :
+     un slug du plan, ou une story déjà là, de même. Le slug et la clé d'un checkpoint sont
+     deux choses : la clé d'un checkpoint reste choisie par toi.
    - **Garde de cible.** Une story ne s'attache directement à `dependsOn` que si ses `targets`
      incluent la `target` du checkpoint. Une story d'une autre cible, ou `sans déploiement`,
      entre par un prédécesseur. Sinon `story_plan` refuse le plan entier.
@@ -321,7 +330,9 @@ consigne d'un sous-agent, pas des passes de plus pour toi.
 
 Après les passes, **compose en mémoire le corps complet de chaque story du plan** sur la
 structure de `./templates/story-template.md`. Remplis chaque section à partir de la spec et de la
-définition de la story. La section « Preuve » porte une ligne par critère, avec la preuve recopiée
+définition de la story. Le corps cite une story du plan par son slug, jamais par un `S<n>`
+deviné : le numéro n'existe qu'une fois le plan proposé. Une story déjà là s'y cite par son
+libellé. La section « Preuve » porte une ligne par critère, avec la preuve recopiée
 telle quelle de la fin du then (les mots qui suivent « Preuve : »). Les sections que la rubrique
 « Découpage » du projet ajoute au corps s'y écrivent aussi, à la place qu'elle leur donne, sinon
 après « Notes techniques ». Ce markdown est ce que relit le sous-agent de la relecture à charge,
@@ -398,21 +409,24 @@ Présente le plan dans ce format exact :
 ```markdown
 ## Plan proposé
 
-| # | Clé | Titre | Couches | Part vers | Points | Critères | depends_on | Testable par |
-|---|-----|-------|---------|-----------|--------|----------|------------|--------------|
-| 1 | S1-{slug} | {titre} | {couches} | {cibles, ou « sans déploiement »} | {1, 3 ou 8} | criterion-1, criterion-2 | — | {point d'entrée} |
+| Ordre | Slug | Titre | Couches | Part vers | Points | Critères | depends_on | Testable par |
+|-------|------|-------|---------|-----------|--------|----------|------------|--------------|
+| 1 | {slug} | {titre} | {couches} | {cibles, ou « sans déploiement »} | {1, 3 ou 8} | criterion-1, criterion-2 | — | {point d'entrée} |
+
+Le serveur numérote à l'écriture : les stories prendront `S<n>` à la suite de la spec, dans
+l'ordre de ce tableau. Le compte rendu les citera par les `S<n>` qu'il aura rendus.
 
 ### Checkpoints
 
 | Clé | Titre | Cible | Attend (dependsOn) | Attendu par (dependents) |
 |-----|-------|-------|--------------------|--------------------------|
-| {clé-du-checkpoint} | {ce qui est en prod} | {cible} | S1-{slug}, {SPEC-n/clé} | S2-{slug} |
+| {clé-du-checkpoint} | {ce qui est en prod} | {cible} | {slug}, {SPEC-n/S<n>} | {slug} |
 
 Ou, sans checkpoint : « aucun — rien n'attend la mise en production ✓ ».
 
 ### Les stories
 
-**S1-{slug} — {titre}**
+**{slug} — {titre}**
 Périmètre : {une phrase sur ce que la story livre de bout en bout}
 Critères et preuves :
 - criterion-1 — {preuve}
@@ -421,24 +435,24 @@ Fichiers : {les fichiers qu'elle crée ou modifie}
 
 ### Autonomie, conflits, couverture et preuve
 
-- **Dépendances (odeurs de découpage) :** « Sx dépend de Sy — {raison en une ligne} », ou
-  « aucune — toutes les stories sont autonomes ✓ »
-- **Fichiers carrefours partagés :** « chemin — partagé par Sx, Sy (redécoupage proposé / conflit
-  résiduel accepté) », ou « aucun — propriété exclusive ✓ »
-- **Espace numéroté :** « Sx → 0037_{slug}.sql (dernier en usage : 0036, lu dans {source}) »,
+- **Dépendances (odeurs de découpage) :** « {slug} dépend de {slug, S<n> ou SPEC-n/S<n>} —
+  {raison en une ligne} », ou « aucune — toutes les stories sont autonomes ✓ »
+- **Fichiers carrefours partagés :** « chemin — partagé par {slug}, {slug} (redécoupage proposé
+  / conflit résiduel accepté) », ou « aucun — propriété exclusive ✓ »
+- **Espace numéroté :** « {slug} → 0037_{nom}.sql (dernier en usage : 0036, lu dans {source}) »,
   plus « à revérifier avant chaque fusion : la branche principale bouge », ou « aucun — aucune
   story ne crée de fichier numéroté ✓ »
 - **Critères sans propriétaire :** « criterion-n — {ce qui le prouverait vraiment} », ou
   « aucun — chaque critère a un propriétaire ✓ »
-- **Critères sans preuve :** « criterion-n ({raison}) — porté par Sx, refusée », ou « aucun —
-  chaque critère nomme sa preuve ✓ »
+- **Critères sans preuve :** « criterion-n ({raison}) — porté par {slug}, refusée », ou
+  « aucun — chaque critère nomme sa preuve ✓ »
 - **Règles du projet :** « rubrique Découpage appliquée — {ce qu'elle a changé au plan} », plus
   chaque contradiction signalée, ou « aucune rubrique Découpage dans le protocole du projet »
 
 ### Relecture à charge
 
 - **Trouvé et corrigé :** « {ce que le sous-agent a relevé} — {la correction, au plan ou au corps
-  de Sx} », une ligne chacun, ou « vide »
+  de {slug}} », une ligne chacun, ou « vide »
 - **Questions d'intention :** « {la question} — {ce qui en dépend dans le plan} », ou « vide »
 - **Faiblesses restantes :** « {la faiblesse} », une ligne chacune, ou « vide »
 
@@ -457,7 +471,7 @@ et aux corps qu'ils touchent, représente le plan entier et ses résumés, et re
 représentation garde la section « Relecture à charge » de la première présentation, sans nouvel
 appel au sous-agent, et liste les changements faits depuis.
 
-Puis fige le plan approuvé. Garde pour chaque story : clé, titre, couches, critères et leurs
+Puis fige le plan approuvé. Garde pour chaque story : slug, titre, couches, critères et leurs
 preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, `depends_on` et son corps, tels
 que l'utilisateur les a approuvés, avec les changements qu'il a demandés. Garde chaque
 checkpoint : clé, titre, cible, `dependsOn` et `dependents`. Garde les faiblesses restantes de
@@ -476,7 +490,7 @@ de l'étape 1. Si une story en porte un :
 
 > Plan non écrit pour {spec_ref}. Story(s) refusée(s) :
 >
-> - Sx — criterion-n ne nomme pas de preuve ({raison}).
+> - {slug} — criterion-n ne nomme pas de preuve ({raison}).
 >
 > `story_plan` n'a pas été appelé : rien n'est écrit dans Specter, ni ailleurs{, hors la note
 > des listes brutes de la relecture à charge, déposée sur la spec avant la présentation}.
@@ -506,26 +520,25 @@ N'envoie jamais `lots` ni `lot` : le serveur les accepte encore, mais les ignore
 L'appel est atomique : N stories, une transaction, une passe de résolution des dépendances.
 Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
 
-- `key` (obligatoire) : la clé de la story, celle contre laquelle `dependsOn` se résout ; unique
-  dans la spec ;
+- `slug` (obligatoire) : le slug approuvé, unique dans le plan. **N'envoie jamais `key` ni
+  `number`** : le serveur refuse l'un comme l'autre, sans rien écrire. Il préfixe le slug par
+  `S<n>`, `n` à la suite de la spec, dans l'ordre du plan, et rend la clé `S<n>-<slug>` ;
 - `title` (obligatoire) : le titre ;
 - `body` : le **corps complet de la story**, composé à l'étape 2, relu par le sous-agent et figé
   avec le plan. C'est la livraison elle-même, et non une copie : celui qui livre la story lit ce
   corps dans Specter ;
 - `description` : le résumé de la story en une ligne (facultatif) ;
 - `files` : la liste de ses fichiers (chemins relatifs au dépôt) ;
-- `dependsOn` : les clés approuvées de `depends_on`. Les clés de la même spec ET d'une **autre
-  spec** s'enregistrent et se résolvent en dépendances. Une clé peut désigner une story **plus
-  loin dans le même appel** : la passe de résolution unique, en fin d'appel, la résout, et
-  l'ordre des stories dans l'appel ne change jamais le graphe. Une référence vers une spec pas
-  encore découpée se résout quand elle l'est ;
+- `dependsOn` : les références approuvées de `depends_on` : le slug d'une story du plan, ou une
+  story déjà là, par `S<n>`, `n`, sa clé, ou `SPEC-n/S<n>` pour une autre spec. Un slug peut
+  désigner une story **plus loin dans le même appel** : la passe de résolution unique, en fin
+  d'appel, la résout, et l'ordre des stories dans l'appel ne change jamais le graphe. Le serveur
+  stocke la clé complète de la cible. Une référence qui ne désigne rien refuse le plan entier ;
 - `complexity` : exactement `trivial`, `standard` ou `complex` ;
 - `targets` (tableau de noms de cibles) **ou** `noDeploy: true`, l'un ou l'autre, tel
   qu'approuvé à l'étape 2 ;
 - `criteria` : les labels (`criterion-3`) des critères que la story porte, d'après le
   rattachement de l'étape 2. Ils s'écrivent comme liens story → critère ;
-- `number` : **omets-le**. Il prend par défaut la place de la story dans l'appel, à la suite
-  des stories déjà là, ce qui est l'ordre du plan que tu as donné ;
 - `storyPath` : **omets-le**. Il ne désigne qu'un fichier local non commité, et un plan qui le
   porte a l'air adossé à un fichier alors que rien ne l'est ;
 - `status` et `branch` : **refusés, par construction**. Chaque story planifiée naît `ready`, et
@@ -540,10 +553,11 @@ Chaque checkpoint donne une entrée de `checkpoints` :
 - `key` (obligatoire) : stockée, unique dans le projet ;
 - `title` (obligatoire) : ce qui est en production quand il est atteint ;
 - `target` (obligatoire) : une des cibles de production du projet ;
-- `dependsOn` : ce qu'il attend. Une clé de story du plan, la clé d'un checkpoint (du plan ou
-  déjà là), ou une story d'une autre spec (sa clé, ou `SPEC-n/clé`). Une story ne s'y attache
-  directement que si ses `targets` incluent la `target`, sinon le plan entier est refusé ;
-- `dependents` : les stories qui l'attendent, du plan ou `SPEC-n/clé`.
+- `dependsOn` : ce qu'il attend. Le slug d'une story du plan, la clé d'un checkpoint (du plan
+  ou déjà là), ou une story déjà là (`S<n>`, sa clé, ou `SPEC-n/S<n>` pour une autre spec). Une
+  story ne s'y attache directement que si ses `targets` incluent la `target`, sinon le plan
+  entier est refusé ;
+- `dependents` : les stories qui l'attendent : un slug du plan, ou une story déjà là, de même.
 
 Par exemple, un serveur qui doit être en prod avant que le desktop ne le lise :
 
@@ -551,23 +565,24 @@ Par exemple, un serveur qui doit être en prod avant que le desktop ne le lise :
 {
   "specId": "SPEC-42",
   "stories": [
-    { "key": "S1-servir-les-factures", "title": "Le serveur sert les factures",
+    { "slug": "servir-les-factures", "title": "Le serveur sert les factures",
       "targets": ["server"], "complexity": "standard", "criteria": ["criterion-1"],
       "files": ["…"], "body": "…" },
-    { "key": "S2-afficher-les-factures", "title": "Le desktop affiche les factures",
+    { "slug": "afficher-les-factures", "title": "Le desktop affiche les factures",
       "targets": ["desktop"], "complexity": "standard", "criteria": ["criterion-2"],
       "files": ["…"], "body": "…" }
   ],
   "checkpoints": [
     { "key": "factures-servies-en-prod", "title": "Les factures sont servies en prod",
-      "target": "server", "dependsOn": ["S1-servir-les-factures"],
-      "dependents": ["S2-afficher-les-factures"] }
+      "target": "server", "dependsOn": ["servir-les-factures"],
+      "dependents": ["afficher-les-factures"] }
   ]
 }
 ```
 
-S2 ne dépend pas de S1 par `depends_on` : elle attend le checkpoint, donc la prod, et non la
-seule fusion de S1.
+Sur une spec vierge, le serveur rend `S1-servir-les-factures` et `S2-afficher-les-factures`.
+L'affichage ne dépend pas du service par `depends_on` : il attend le checkpoint, donc la prod,
+et non la seule fusion du service.
 
 ### Ce que le serveur répond
 
@@ -588,11 +603,12 @@ ses stories : `spec_update` n'accepte pas `stories`, et la tentative est refusé
 pas de cinquième :
 
 - `story_plan` crée les stories d'un plan, sur une spec vierge comme à la suite des stories déjà
-  là. Il **refuse toute clé déjà présente dans la spec** (et toute clé répétée dans l'appel) :
-  « effacer le plan et en refaire un » est impossible par construction, pas par discipline ;
+  là. Il crée, il ne remplace jamais : « effacer le plan et en refaire un » est impossible par
+  construction, pas par discipline. Il numérote à la suite, sans reprendre un numéro déjà
+  servi ;
 - `story_create` ajoute UNE story à un plan existant, sans toucher ses voisines. C'est aussi ce
-  qu'est une découverte faite plus tard, pendant la livraison. Comme `story_plan`, il ne prend
-  pas de `status` ;
+  qu'est une découverte faite plus tard, pendant la livraison. Comme `story_plan`, il envoie un
+  `slug`, jamais de clé ni de numéro, et ne prend pas de `status` ;
 - `story_update` corrige une story en place ;
 - `story_set_status` avec `cancelled` retire une story du flux sans l'effacer. Il est **refusé,
   avec le nom des dépendantes**, quand d'autres stories dépendent d'elle : décide d'abord de leur
@@ -602,7 +618,8 @@ pas de cinquième :
 un refus n'écrit RIEN, pas même les stories qui passaient. La réponse nomme la story ou l'objet
 en faute. Ce que le serveur refuse se lit dans sa réponse, et non dans ce skill : une story qui
 annonce plus de fichiers que le plafond du projet ; une story sans critère vivant ; une story
-sans cible ni `noDeploy`, ou avec les deux ; une clé déjà présente ou répétée ; un critère
+sans cible ni `noDeploy`, ou avec les deux ; une clé ou un numéro envoyés ; un slug hors
+norme ou répété dans le plan ; une référence de `dependsOn` qui ne désigne rien ; un critère
 étranger à la spec ou retiré ; un checkpoint dont la cible n'est pas du projet ou dont la clé est
 prise ; une story attachée directement à un checkpoint d'une autre cible ; une arête qui ferme un
 cycle.
@@ -625,10 +642,10 @@ Puis, selon ce que nomme la réponse :
   coupe, puis `story_plan` à nouveau avec le plan entier ;
 - **une story sans critère, ou sans cible ni `noDeploy`, ou avec les deux** : corrige son
   rattachement à l'étape 2 et rappelle avec le plan entier ;
-- **une clé déjà présente** : cette clé est prise dans la spec. Ne tente PAS de remplacer le plan
-  existant : donne une clé neuve à la story nouvelle, ajoute ce qui manque vraiment par
-  `story_create`, une story à la fois, et pose un checkpoint sur des stories déjà planifiées par
-  `checkpoint_create` puis `checkpoint_dependency_add` et `checkpoint_dependent_add` ;
+- **un slug hors norme ou répété** : la réponse nomme la règle. Corrige le slug à l'étape 2 (le
+  comportement, en mots ascii minuscules reliés par un tiret) et rappelle avec le plan entier ;
+- **une référence de `dependsOn` qui ne désigne rien** : relis les slugs du plan et les stories
+  déjà là, corrige la référence à l'étape 2, et rappelle avec le plan entier ;
 - **un critère qui ne se résout pas dans la spec** : corrige le rattachement à l'étape 2 et
   rappelle avec le plan entier ;
 - **une clé de checkpoint prise, ou une cible inconnue du projet** : relis `checkpoint_list` et
@@ -648,13 +665,12 @@ Un retour à l'étape 2 représente le plan sans nouvelle relecture à charge : 
 listent à la représentation, et l'utilisateur les valide par son « ok » avant le nouvel appel.
 
 Arrête-toi. Ne rappelle jamais avec une partie du plan en espérant compléter (pour ajouter à un
-plan, c'est `story_create`), ne renomme jamais une clé pour passer une collision, et n'annonce
+plan, c'est `story_create`), n'envoie jamais de clé ni de numéro, et n'annonce
 jamais le plan comme fait.
 
 ### Les faiblesses restantes, en risques
 
-Une fois que la dernière écriture du plan a répondu `pending` (`story_plan`, ou, sur le chemin
-d'une clé déjà présente, le dernier `story_create` ou verbe de checkpoint), écris les faiblesses
+Une fois que `story_plan` a répondu `pending`, écris les faiblesses
 restantes de la relecture à charge en risques de la spec, par un seul `spec_item_add` :
 `collection` `risks`, une entrée par faiblesse dans `entries`, chacune avec sa `description`
 telle que la présentation l'a dite, `status` `open` et `isBlocking` `false`. Elles entrent dans
@@ -664,18 +680,20 @@ Sans faiblesse restante, rien ne s'écrit ici.
 
 ### Rendre compte
 
-Relis la spec par `spec_get` : le tableau final vient de son bloc `pending`, pas de ce qui a été
-préparé.
+Relis la spec par `spec_get` : le tableau final vient de son bloc `pending` et de la réponse de
+`story_plan`, pas de ce qui a été préparé. Chaque story s'y cite par son libellé, le préfixe
+`S<n>` de la clé que le serveur a attribuée (`S12-servir-les-factures` se cite `S12`), partout :
+dans ses dépendances comme dans ce qu'un checkpoint attend et ce qui l'attend.
 
 > Plan proposé, en attente d'approbation.
 >
-> | Clé | Titre | Points | depends_on | Statut |
-> |-----|-------|--------|------------|--------|
-> | {clé} | {titre} | {1, 3 ou 8} | {dépendances ou —} | ready |
+> | Story | Clé | Titre | Points | depends_on | Statut |
+> |-------|-----|-------|--------|------------|--------|
+> | {S<n>} | {S<n>-<slug>} | {titre} | {1, 3 ou 8} | {S<n>, SPEC-n/S<n>, ou —} | ready |
 >
 > | Checkpoint | Cible | Attend | Attendu par |
 > |------------|-------|--------|-------------|
-> | {clé} | {cible} | {dependsOn} | {dependents} |
+> | {clé} | {cible} | {S<n>, clé de checkpoint, SPEC-n/S<n>} | {S<n>, SPEC-n/S<n>} |
 >
 > {N} stories et {C} checkpoint(s) proposés sur la spec {spec_ref} : {M} autonomes,
 > {E} dépendance(s).
