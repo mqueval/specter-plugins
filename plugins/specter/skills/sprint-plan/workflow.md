@@ -544,9 +544,7 @@ Chaque story donne une entrée de `stories`, avec ces noms de champ exactement :
 - `status` et `branch` : **refusés, par construction**. Chaque story planifiée naît `ready`, et
   un plan ne peut écrire ni un état de cycle de vie ni une branche. Un `status` est refusé en
   nommant `story_set_status`, son seul écrivain ;
-- `priority` : **refusé**. L'urgence est une propriété de la demande, et la demande EST la
-  ligne : elle se pose sur la spec par `spec_prioritize`. Dans une spec, les stories suivent
-  l'ordre du plan.
+- `priority` : **refusé**. Dans une spec, les stories suivent l'ordre du plan.
 
 Chaque checkpoint donne une entrée de `checkpoints` :
 
