@@ -180,7 +180,8 @@ compléter ces critères [n] ? Sur [n], arrête-toi.
 >
 > Je passe au découpage ? [o/n]
 
-Sur [n] ou des corrections : applique-les, représente le résumé, redemande.
+Sur [n] ou des corrections : applique-les, représente le résumé, redemande. Une correction qui
+passe par un critère arrête le découpage, comme à « Présenter » (étape 2).
 
 ---
 
@@ -343,40 +344,72 @@ fichier.
 
 Elle ne tourne que si le plan ne compte **aucune story refusée** par la passe de la preuve : un
 plan qui ne s'écrira pas ne se présente pas à l'approbation. Il se présente pour voir, sans
-sous-agent ni note, et la relecture tournera au découpage relancé une fois les preuves complétées
-par `/specter:grilling`. Si un changement demandé après une telle présentation lève le dernier
-refus, la relecture tourne avant la représentation, qui est alors la première présentation à
-l'approbation.
+sous-agent ni note. Le seul changement qui lèverait un refus est d'écrire la preuve dans le
+critère, puisque retirer le critère de la story ne la sauve pas : c'est une demande qui passe par
+un critère, et elle arrête le découpage (voir « Présenter », plus bas). La relecture tournera au
+découpage relancé, une fois les preuves écrites par `/specter:grilling` et approuvées. Si un
+changement demandé après une telle présentation lève quand même le dernier refus sans passer par
+un critère, la relecture tourne avant la représentation, qui est alors la première présentation
+à l'approbation.
 
-Elle part à un sous-agent `Agent` neuf, jamais un fork : il ne reçoit pas la conversation. On lui
-donne, dans le texte de son appel et jamais par un fichier (ce skill n'en écrit aucun), ceci et
-rien d'autre :
+Elle part à un sous-agent `Agent` neuf, jamais un fork : il ne reçoit pas la conversation. Le
+texte de son appel est **le bloc ci-dessous, recopié tel quel** : tout ce qui est entre ses deux
+lignes de clôture, sans elles, où tu ne remplis que ses quatre champs. Rien ne s'y ajoute, ni
+avant, ni après, ni entre : ni ton relevé, ni ton raisonnement, ni exemple, ni précision, ni
+liste en plus. Ne reformule rien, même pour mieux dire. Le bloc passe dans le texte de l'appel,
+jamais par un fichier : ce skill n'en écrit aucun.
 
-- les cinq listes ci-dessous, telles qu'elles sont écrites ;
-- où lire le protocole du projet : la section `## Protocole de story` du `docs/workflow.md` du
-  dépôt où tourne la session, pour ce qu'elle dit de la mise en production. Sans cette section
-  dans le dépôt de la session, la consigne le dit : la liste 5 n'a alors que les cibles des
-  stories ;
-- la référence de la spec ;
-- le plan tel que tu le présenterais, sans sa section « Autonomie, conflits, couverture et
-  preuve », qui est ton relevé, et le corps de chaque story tel que tu l'as composé ;
-- chaque dépôt que la spec touche, avec la référence de sa branche principale à jour (par
-  exemple `origin/main` après un `git fetch`).
+Les quatre champs, et eux seuls :
 
-Ni ton relevé, ni ton raisonnement, ni exemple, ni liste en plus. Il est en lecture seule : il
-n'écrit ni fichier, ni rien dans Specter. Il lit la spec lui-même dans Specter, et rend ces cinq
-listes, sans avis ni verdict sur le plan :
+- `{{référence de la spec}}` : le `ticketRef` de la spec (`SPEC-42`) ;
+- `{{dépôts et branches}}` : chaque dépôt que la spec touche, un par ligne, avec la référence de
+  sa branche principale à jour, par exemple `origin/main` après un `git fetch` ;
+- `{{protocole du projet}}` : où le lire, en entier : le dépôt où tourne la session, la référence
+  de sa branche principale à jour, le chemin de son `docs/workflow.md` et le nom de la section,
+  `## Protocole de story` ; ou « absent » quand ce dépôt n'a pas cette section ;
+- `{{plan et corps}}` : le plan au format de « Présenter », sans sa section « Autonomie,
+  conflits, couverture et preuve », qui est ton relevé, ni sa section « Relecture à charge », qui
+  n'existe pas encore ; puis le corps complet de chaque story, tel que tu l'as composé, sous son
+  slug.
 
-1. ce que le code contredit dans le plan ou les corps : fichiers absents ou oubliés d'après une
-   recherche sur la branche principale, valeurs, numéros, chemins ;
-2. ce qu'une story retire ou change, et ce que cela portait, sans qu'un critère le couvre ;
-3. les contraintes et refus de la spec que rien ne garantit, faute d'un critère dont la preuve
-   échouerait s'ils étaient violés ;
-4. les couplages entre stories qui ne passent par aucun fichier partagé : un type, un contrat ou
-   une donnée qu'une story change et qu'une autre consomme ;
-5. ce qui casse pendant la mise en production : les versions qui coexistent, ce qui est déjà en
+~~~~
+Tu relis à charge le découpage d'une spec en stories, avant qu'il soit présenté pour être
+approuvé. Tu ne reçois pas la conversation qui l'a produit : tu le confrontes à la spec et au
+code, pas à ce que son auteur en pense.
+
+Tu es en lecture seule : tu n'écris aucun fichier, tu ne modifies aucun dépôt, tu n'écris rien
+dans Specter.
+
+La spec : {{référence de la spec}}. Lis-la toi-même dans Specter : son problème, ses critères
+vivants, ses contraintes, son périmètre et ses refus.
+
+Les dépôts que la spec touche, chacun avec la référence de sa branche principale à jour. Tes
+recherches se font sur ces branches :
+{{dépôts et branches}}
+
+Le protocole du projet, pour ce qu'il dit de la mise en production :
+{{protocole du projet}}
+S'il est absent, la liste 5 ne s'appuie que sur les cibles des stories.
+
+Le plan et le corps de chaque story, tels qu'ils seront présentés :
+{{plan et corps}}
+
+Rends ces cinq listes, et rien d'autre : ni avis, ni verdict sur le plan.
+
+1. Ce que le code contredit dans le plan ou les corps : fichiers absents ou oubliés d'après une
+   recherche sur la branche principale, valeurs, numéros, chemins.
+2. Ce qu'une story retire ou change, et ce que cela portait, sans qu'un critère le couvre.
+3. Les contraintes et refus de la spec que rien ne garantit, faute d'un critère dont la preuve
+   échouerait s'ils étaient violés.
+4. Les couplages entre stories qui ne passent par aucun fichier partagé : un type, un contrat ou
+   une donnée qu'une story change et qu'une autre consomme.
+5. Ce qui casse pendant la mise en production : les versions qui coexistent, ce qui est déjà en
    service face à ce que la story livre, d'après les cibles des stories et ce que le protocole du
    projet en dit.
+
+Chaque entrée dit ce qu'elle relève, et ce qui l'établit : le chemin et la ligne, ou la
+commande. Une liste sans entrée se rend avec le mot « vide ».
+~~~~
 
 **Le tri.**
 
@@ -397,10 +430,13 @@ listes, sans avis ni verdict sur le plan :
   dans « trouvé et corrigé » ; une entrée dont la correction ne lève pas le défaut (une
   reformulation, par exemple) reste aussi une faiblesse.
 
-**Une seule relecture, avant la première présentation à l'approbation.** Une représentation
-après des changements demandés par l'utilisateur n'en relance pas, ni un retour à l'étape 2 après
-un refus de `story_plan` : le sous-agent n'est appelé qu'une fois, et une seule note de listes
-brutes se dépose sur la spec.
+**Une seule relecture par lancement du découpage, avant la première présentation à
+l'approbation.** Une représentation après des changements demandés par l'utilisateur n'en relance
+pas, ni un retour à l'étape 2 après un refus de `story_plan` : dans un lancement, le sous-agent
+n'est appelé qu'une fois, et une seule note de listes brutes se dépose sur la spec. Le découpage
+relancé après un arrêt devant un critère est un nouveau lancement : il a sa propre relecture et
+dépose sa propre note. La note qui vaut pour un plan est la dernière déposée avant son
+`story_plan`.
 
 ### Présenter
 
@@ -471,9 +507,26 @@ et aux corps qu'ils touchent, représente le plan entier et ses résumés, et re
 représentation garde la section « Relecture à charge » de la première présentation, sans nouvel
 appel au sous-agent, et liste les changements faits depuis.
 
-Puis fige le plan approuvé. Garde pour chaque story : slug, titre, couches, critères et leurs
-preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, `depends_on` et son corps, tels
-que l'utilisateur les a approuvés, avec les changements qu'il a demandés. Garde chaque
+**Sauf une demande qui passe par un critère : elle arrête le découpage.** Le découpage n'écrit
+aucun critère, pas même à la demande de l'utilisateur. Une demande qui passe par un critère, neuf,
+modifié ou retiré (couvrir une faiblesse par un critère, réécrire un given, un then ou une
+preuve), ne s'applique pas. N'appelle ni `criterion_add`, ni `criterion_update`, ni
+`criterion_retire`, ni `story_plan`, ni aucun autre verbe qui écrit dans la spec : la note des
+listes brutes, si la relecture a tourné, reste la seule écriture du découpage sur la spec. Dis :
+
+> Cette demande passe par un critère : le découpage s'arrête ici, et rien n'est écrit dans la
+> spec{, hors la note des listes brutes de la relecture à charge, déjà déposée}.
+>
+> À couvrir : {chaque faiblesse ou demande, une ligne, avec le critère visé ou « critère neuf »}.
+>
+> Les critères s'écrivent par `/specter:grilling`, en proposition qu'un humain approuve. Une fois
+> la proposition approuvée, relance le découpage : il aura sa propre relecture à charge.
+
+La partie entre accolades ne se dit que si la relecture à charge a tourné. Arrête-toi.
+
+Sur le « ok », fige le plan approuvé. Garde pour chaque story : slug, titre, couches, critères et
+leurs preuves, point d'entrée de test, fichiers, cibles ou `noDeploy`, `depends_on` et son corps,
+tels que l'utilisateur les a approuvés, avec les changements qu'il a demandés. Garde chaque
 checkpoint : clé, titre, cible, `dependsOn` et `dependents`. Garde les faiblesses restantes de
 la relecture à charge : l'étape 3 les écrit en risques.
 
@@ -630,8 +683,8 @@ Si `story_plan` répond par une erreur :
 > que la spec avait déjà sont intactes. Rien n'a été écrit ailleurs non plus : ce sprint n'est
 > PAS planifié. Un refus couvre aussi la proposition : l'opération a été jouée contre la version
 > approuvée plus chaque opération déjà en attente, et rien n'a été ajouté à la proposition.
-> Seule la note des listes brutes de la relecture à charge est déjà sur la spec : elle a été
-> déposée avant la présentation.
+> De ce découpage, seule la note des listes brutes de la relecture à charge est déjà sur la
+> spec : elle a été déposée avant la présentation.
 
 Puis, selon ce que nomme la réponse :
 
