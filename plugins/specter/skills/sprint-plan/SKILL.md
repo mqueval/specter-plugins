@@ -28,7 +28,10 @@ Trois autres contrôles précèdent l'écriture :
   story écrite porte dans son corps une section « Preuve », critère par critère.
 - **La relecture à charge.** Avant de présenter le plan, le skill compose le corps de chaque
   story et fait relire le plan et les corps par un sous-agent neuf, qui ne reçoit pas la
-  conversation et rend cinq listes, sans avis : ce que le code contredit, ce qu'une story retire
+  conversation. Le texte de son appel est un bloc écrit en entier dans `workflow.md`, recopié tel
+  quel, dont l'auteur ne remplit que quatre champs : la spec, les dépôts touchés avec leur branche
+  principale à jour, où lire le protocole du projet, le plan et les corps. Rien ne s'y ajoute. Le
+  sous-agent rend cinq listes, sans avis : ce que le code contredit, ce qu'une story retire
   ou change sans qu'un critère le couvre, les contraintes et refus que rien ne garantit, les
   couplages entre stories hors des fichiers partagés, ce qui casse pendant la mise en production.
   Ce qui ne demande pas de choix d'intention se corrige ; un choix d'intention devient une
@@ -55,6 +58,10 @@ risques sont du cadrage : `story_plan` et `spec_item_add` les inscrivent dans la
 ouverte de la spec et répondent `pending`.
 Aucune story n'existe, ni ne se réclame, avant qu'un humain approuve la proposition sur la page
 d'approbation du serveur Specter. Le skill le dit, au lieu d'annoncer le découpage comme fait.
+Le découpage n'écrit aucun critère, pas même à la demande de l'utilisateur. Une demande qui passe
+par un critère l'arrête, sans rien écrire dans la spec hors la note des listes brutes déjà
+déposée : il nomme ce qu'il faut couvrir et renvoie à `/specter:grilling`, à son approbation,
+puis à un découpage relancé, qui a sa propre relecture.
 
 ## Étapes
 
