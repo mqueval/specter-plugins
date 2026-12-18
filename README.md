@@ -43,7 +43,13 @@ Un projet ajoute ses propres règles de découpage dans la rubrique « Découpag
 
 Le pilote d'un run. Sur un seul « go N », où N est une story ou un checkpoint de Specter, il calcule les stories qui précèdent N dans le graphe du projet et qui ne sont ni `done` ni `cancelled`. Il annonce où il s'arrêtera, c'est-à-dire au premier checkpoint non atteint, puis il lance d'un coup tout ce que la borne permet, une sous-session par story, chacune dans son worktree.
 
-La borne est la limite de la file humaine du projet (`story_claim` refuse au seuil) et le nombre d'exécutants que permet le protocole. À chaque fin d'exécutant, le pilote rejoue la preuve du protocole et fait relire le diff face aux critères et aux refus par un sous-agent neuf. Il transmet ensuite la PR, renvoie une seule correction, ou passe la story `blocked` en nommant la commande en échec. Le run finit, toutes les stories fusionnées, par un bilan en note sur la spec : stories, PR, arrêts et motifs, interventions de l'utilisateur.
+La borne est la limite de la file humaine du projet (`story_claim` refuse au seuil) et le nombre d'exécutants que permet le protocole.
+
+Quand le protocole a une rubrique Acceptation et qu'un critère de la story nomme un test, l'acceptation précède le code : une sous-session d'acceptation, autre que l'exécutant, ouvre d'abord une PR qui n'ajoute que des cas en attente, un ou plusieurs par critère, titrés de l'étiquette du critère, sans code de production. L'exécutant n'est lancé qu'après sa fusion, et, sur une story à plusieurs dépôts, qu'après la fusion de toutes ses PR d'acceptation. Il réveille ces cas en tests réels sans changer leur titre.
+
+La consigne de l'exécutant est courte et fermée : elle renvoie à la story, porte les refus de la spec (hors périmètre et non-objectifs) et, s'il y en a, les titres des cas à réveiller. Ce que la consigne ne dit pas va au relecteur : écarts au corps de la story, fichiers hors de sa liste, tests retirés ou affaiblis, cas renommés ou supprimés, alignement sur l'existant, et ce que les relectures précédentes du run ont trouvé hors consigne, que le pilote note sur chaque story et relit avant chaque relecture.
+
+À chaque fin de sous-session, acceptation comprise, le pilote rejoue la preuve du protocole, et la commande d'un critère pour chaque critère qui a des cas. Il en juge le résultat comme le protocole le définit, pas au seul code de sortie : des cas en attente après l'acceptation, des cas verts après l'exécutant. Puis il fait relire le diff par un sous-agent neuf, face aux critères, aux refus et à ce que la consigne ne dit pas. Il transmet ensuite la PR, renvoie une seule correction, ou passe la story `blocked` en nommant la commande en échec. Le run finit, toutes les stories fusionnées, par un bilan en note sur la spec : stories, PR, arrêts et motifs, interventions de l'utilisateur.
 
 Le pilote ne pousse pas et ne fusionne pas. Il ne lit pas le code, et ne passe une story `done` qu'une fois sa fusion constatée.
 
@@ -51,7 +57,7 @@ Il demande :
 
 - l'app desktop de Claude Code, car les sous-sessions partent par `start_session` ;
 - le serveur MCP Specter ;
-- dans le dépôt du projet, une section `## Protocole de story` de `docs/workflow.md`, aux rubriques fixes : Preuve, Critères, Acceptation, Recette humaine, Livraison, Environnement et Parallèle. Cette version lit Preuve (la commande de preuve), Livraison (qui pousse, qui ouvre la PR, qui fusionne), Environnement (ce qu'un worktree neuf demande) et Parallèle (le nombre maximal d'exécutants).
+- dans le dépôt du projet, une section `## Protocole de story` de `docs/workflow.md`, aux rubriques fixes : Preuve, Critères, Acceptation, Recette humaine, Livraison, Environnement et Parallèle. Le pilote les lit toutes : Preuve (la commande de preuve), Critères (l'étiquette qui rattache un test à son critère, la commande d'un seul critère), Acceptation (où et comment s'écrivent les cas en attente), Recette humaine (qui la fait, où elle se note), Livraison (qui pousse, qui ouvre la PR, qui fusionne), Environnement (ce qu'un worktree neuf demande) et Parallèle (le nombre maximal d'exécutants). Sans rubrique Acceptation, le code va droit à l'exécutant.
 
 Le skill ne connaît aucun projet : tout ce qui est propre à un projet vient de son protocole.
 
