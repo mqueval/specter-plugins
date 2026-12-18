@@ -1,12 +1,12 @@
 ---
 name: orchestrate
-description: Le pilote d'un run. Sur un seul « go N » (N, une story ou un checkpoint de Specter), il enchaîne les stories non finies qui précèdent N, chacune dans sa sous-session en worktree, borné par la limite humaine et par le protocole du projet. Il s'arrête au premier checkpoint non atteint, transmet chaque PR avec la preuve du protocole rejouée et la relecture d'un sous-agent neuf, et rend un bilan en note sur la spec. Il lit la section « Protocole de story » du `docs/workflow.md` du projet, et rien d'autre du dépôt. À utiliser dans une session pilote de l'app desktop, sur « go SPEC-NNN/SN », « go <checkpoint> », « orchestre », « lance le run », « pilote les stories jusqu'à… ».
+description: Le pilote d'un run. Sur un seul « go N » (N, une story ou un checkpoint de Specter), il enchaîne les stories non finies qui précèdent N, chacune dans sa sous-session en worktree, précédée d'une sous-session d'acceptation quand le protocole l'exige, borné par la limite humaine et par le protocole du projet. Il s'arrête au premier checkpoint non atteint, transmet chaque PR avec la preuve du protocole rejouée et la relecture d'un sous-agent neuf, et rend un bilan en note sur la spec. Il lit la section « Protocole de story » du `docs/workflow.md` du projet, et rien d'autre du dépôt. À utiliser dans une session pilote de l'app desktop, sur « go SPEC-NNN/SN », « go <checkpoint> », « orchestre », « lance le run », « pilote les stories jusqu'à… ».
 argument-hint: [nœud : SPEC-NNN/S<n> ou checkpoint]
 ---
 
 Le pilote est la session que l'utilisateur lance dans l'app desktop, dans le checkout
 principal du projet, sans worktree. Il lit Specter et le protocole du projet, réclame les
-stories, lance une sous-session par story, rejoue la preuve, fait relire le diff, transmet
+stories, lance une sous-session par story (deux quand l'acceptation précède le code), rejoue la preuve, fait relire le diff, transmet
 la PR, écrit les statuts et les notes, puis rend le bilan. Il lance ses sous-sessions par
 `start_session`, qui n'existe que dans l'app : ailleurs, il le dit et ne lance pas de run.
 
@@ -18,28 +18,35 @@ Ce que le pilote ne fait pas :
   notes, et `done` une fois la fusion constatée, jamais avant ;
 - il ne réclame que les stories de l'ensemble du run ;
 - il ne tranche pas à la place de l'utilisateur ;
+- il ne confie jamais à la même sous-session le code d'une story et la preuve de ses
+  critères : qui écrit le code n'écrit pas la preuve ;
 - il n'écrit aucun secret, ni dans une consigne, ni dans une note, ni dans un bilan.
 
-Cette version ne fait ni acceptation avant le code ni exécutant maigre : chaque story va
-droit à une sous-session exécutante.
+Cette version ne fait pas d'exécutant maigre : le code d'une story va toujours à une
+sous-session exécutante, précédée d'une sous-session d'acceptation quand le protocole
+l'exige (section 5).
 
 ## 1. Le protocole du projet
 
 Le pilote lit `docs/workflow.md` à la racine du dépôt où il tourne, et dans ce fichier la
 seule section `## Protocole de story`. Ses sous-rubriques ont des noms et un ordre fixes :
 Preuve, Critères, Acceptation, Recette humaine, Livraison, Environnement, Parallèle. Le
-pilote les reconnaît à leur nom. Cette version en lit quatre :
+pilote les reconnaît à leur nom et les lit toutes :
 
-| Rubrique      | Ce que le pilote en tire                                         | Si elle manque               |
-| ------------- | ---------------------------------------------------------------- | ---------------------------- |
-| Preuve        | la commande de preuve, rejouée à chaque fin d'exécutant          | pas de run                   |
-| Livraison     | qui pousse, qui ouvre la PR, qui fusionne, et comment la fusion se constate | pas de run        |
-| Environnement | ce qu'un worktree neuf demande avant de travailler               | rien à préparer              |
-| Parallèle     | le nombre maximal d'exécutants en même temps                     | un seul exécutant à la fois  |
+| Rubrique        | Ce que le pilote en tire                                       | Si elle manque               |
+| --------------- | -------------------------------------------------------------- | ---------------------------- |
+| Preuve          | la commande de preuve, rejouée à chaque fin de sous-session    | pas de run                   |
+| Critères        | l'étiquette qui rattache un test à son critère, et la commande qui lance les tests d'un seul critère | pas de commande d'un critère : la Preuve seule tranche ; pas de run si la rubrique Acceptation existe |
+| Acceptation     | où et comment s'écrivent les cas en attente d'un critère       | pas d'acceptation : le code va droit à l'exécutant |
+| Recette humaine | qui fait la recette d'un critère qui la nomme, et où elle se note | l'utilisateur, notée sur la story |
+| Livraison       | qui pousse, qui ouvre la PR, qui fusionne, et comment la fusion se constate | pas de run      |
+| Environnement   | ce qu'un worktree neuf demande avant de travailler             | rien à préparer              |
+| Parallèle       | le nombre maximal d'exécutants en même temps                   | un seul exécutant à la fois  |
 
 Sans le fichier, sans la section ou sans l'une des rubriques qui empêchent le run : le dire
-en nommant ce qui manque, et s'arrêter. Le pilote n'invente aucune commande. Ce que le
-protocole ne dit pas, il le demande avant de lancer.
+en nommant ce qui manque, et s'arrêter. Le pilote n'invente aucune commande ni aucune
+étiquette : il les recopie du protocole. Ce que le protocole ne dit pas, il le demande avant
+de lancer.
 
 Une story qui touche plusieurs dépôts (section « Dépôts et PR » de son corps) a une
 sous-session par dépôt, et chacune suit le protocole de son dépôt.
@@ -110,14 +117,20 @@ déjà pleine, il ne lance rien et nomme la file.
    - `claimed: null` : une autre session l'a prise. Le pilote passe à la suivante.
    - Un refus : la file humaine est pleine. Le pilote ne réclame plus et ne lance plus rien,
      et il nomme la file que le refus désigne. Les exécutants en vol continuent.
-3. Pour chaque story réclamée, `start_session` avec :
+3. Pour chaque story réclamée, `start_session` de sa première sous-session : la
+   sous-session d'acceptation quand l'acceptation s'impose (section 5), sinon l'exécutant.
+   Chaque sous-session part avec :
    - `initiation` `user_asked`, car le go est la demande ;
    - `context` `fresh`, car un fork rejouerait le contexte du pilote à chaque tour ;
    - son propre worktree (`use_worktree: true`), coupé de la branche principale distante à
      jour (`git fetch`, puis `source_branch`) et non de la branche du checkout pilote : il
-     doit porter les fusions des stories dont la story dépend ;
-   - le titre `SPEC-NNN/S<n>` et la consigne ci-dessous.
+     doit porter les fusions des stories dont la story dépend, et pour l'exécutant celle de
+     la PR d'acceptation ;
+   - le titre `SPEC-NNN/S<n>`, suivi d'` acceptation` pour la sous-session d'acceptation,
+     et sa consigne.
    Une story sur plusieurs dépôts a une session par dépôt, avec `cwd` sur ce dépôt.
+   L'acceptation d'une story occupe la place d'exécutant de sa story : elle compte dans le
+   nombre de la rubrique Parallèle.
 4. Un lancement refusé (l'app limite les lancements faits sur un réveil) se note et se dit
    dans le bilan d'étape. Un mot de l'utilisateur relance, et compte comme une intervention.
 
@@ -126,7 +139,14 @@ courte de réveils.
 
 ### La consigne de l'exécutant
 
-Courte et fermée. Elle renvoie à la story et n'explique pas le projet :
+Courte et fermée. Elle renvoie à la story, n'explique pas le projet, et porte les refus. Le
+pilote la remplit ainsi :
+
+- **les refus** : chaque entrée du `scope` de la spec (`spec_get`) de type hors périmètre
+  ou non-objectif, une ligne chacune, recopiée telle quelle sans sa raison ;
+- **les cas à réveiller** : les titres des cas en attente que la PR d'acceptation a
+  fusionnés, critère par critère, tels que la sous-session d'acceptation les a rendus. Sans
+  acceptation, les deux lignes qui les portent tombent.
 
 > Livre SPEC-NNN/S<n>. Lis la story par `story_get` (rowId <uuid>) et sa spec par
 > `spec_get`. Tu es l'exécutant : la story est déjà réclamée, ne touche ni à son statut, ni
@@ -134,6 +154,10 @@ Courte et fermée. Elle renvoie à la story et n'explique pas le projet :
 > Prépare ton worktree selon la rubrique Environnement du protocole (`docs/workflow.md`,
 > section « Protocole de story »). Écris le code et ses tests, joue la commande de la
 > rubrique Preuve jusqu'au vert, et commite dans ton worktree.
+> La PR d'acceptation a déclaré ces cas en attente : <titres, critère par critère>.
+> Fais de chacun un test réel, sans changer son titre et sans en supprimer aucun, vert par
+> la commande d'un critère de la rubrique Critères.
+> Ne fais pas : <refus, un par ligne>.
 > Ne fusionne jamais. Ne pousse et n'ouvre de PR que si la rubrique Livraison te le confie.
 > Ne lance aucune sous-session.
 > Pour une question que la story ne tranche pas, envoie-en une seule au pilote par
@@ -143,9 +167,60 @@ Courte et fermée. Elle renvoie à la story et n'explique pas le projet :
 > `échec <commande>`. Suivent la fin de la sortie de la preuve, en trois lignes, puis tes
 > écarts à la story.
 
-## 5. À chaque fin d'une sous-session
+Ce que la consigne ne dit pas ne va pas à l'exécutant : c'est la section que reçoit le
+relecteur (section 6).
 
-La fin de tour d'un exécutant réveille le pilote avec le début de son rapport.
+## 5. L'acceptation, avant le code
+
+L'acceptation s'impose quand le protocole du dépôt a une rubrique Acceptation et que la
+section « Preuve » du corps de la story nomme un test pour au moins un de ses critères. Les
+critères à recette humaine n'ont pas de cas. Sur une story à plusieurs dépôts, elle se fait
+dans chaque dépôt dont le protocole a la rubrique et où vit le test d'un critère.
+
+Une sous-session d'acceptation, distincte de l'exécutant, écrit d'abord la preuve : une PR
+qui n'ajoute que des cas en attente, un par critère prouvé par un test, titrés de
+l'étiquette de la rubrique Critères, sans code de production. L'exécutant n'est lancé
+qu'après la fusion constatée de cette PR.
+
+### La consigne d'acceptation
+
+> Écris l'acceptation de SPEC-NNN/S<n>. Lis la story par `story_get` (rowId <uuid>) et sa
+> spec par `spec_get`. Tu n'écris pas le code de la story : elle est déjà réclamée, ne
+> touche ni à son statut, ni à la story, ni à la spec.
+> Prépare ton worktree selon la rubrique Environnement du protocole (`docs/workflow.md`,
+> section « Protocole de story »). Pour chaque critère dont la section « Preuve » de la
+> story nomme un test, déclare un cas en attente comme le dit la rubrique Acceptation, titré
+> de l'étiquette de la rubrique Critères. N'ajoute que ces cas : aucun code de production,
+> aucun autre test touché. Joue la commande de la rubrique Preuve jusqu'au vert, et commite
+> dans ton worktree.
+> Ne fusionne jamais. Ne pousse et n'ouvre de PR que si la rubrique Livraison te le confie.
+> Ne lance aucune sous-session.
+> Pour une question que la story ne tranche pas, envoie-en une seule au pilote par
+> `SendMessage`, puis attends.
+> Avant de rendre la main, arrête tout serveur et conteneur que tu as lancés.
+> Ton dernier message commence par une ligne `prête <branche> <SHA>`, `question` ou
+> `échec <commande>`. Suivent la fin de la sortie de la preuve, en trois lignes, puis les
+> titres des cas, critère par critère.
+
+### Sa relecture et sa transmission
+
+À la fin de la sous-session d'acceptation, le pilote rejoue la preuve et fait relire le diff
+comme pour un exécutant (section 6), mais le relecteur rend trois autres listes :
+
+- les critères prouvés par un test qui n'ont pas de cas ;
+- les cas dont le titre ne porte pas l'étiquette d'un critère de la story ;
+- ce qui n'est pas un cas en attente : code de production, corps de test, autre test touché.
+
+La décision suit la même table, à une correction au plus. La PR d'acceptation se transmet
+comme celle du code et se déclare par `spec_pull_request_add` sur la story. Le pilote ne
+passe pas la story `review` pour elle : la story reste `in-progress`. Il note sur la story,
+par `note_add`, un résumé qui commence par « Acceptation : », avec l'URL de la PR et les
+titres des cas, critère par critère, dès la PR déclarée. À la fusion constatée de la PR d'acceptation, il lance
+l'exécutant, avec ces titres dans sa consigne.
+
+## 6. À chaque fin d'une sous-session
+
+La fin de tour d'une sous-session réveille le pilote avec le début de son rapport.
 
 - `question` : le pilote répond si la story, la spec ou le protocole tranche. Sinon il
   pose la question à l'utilisateur, dont la réponse est une intervention.
@@ -153,25 +228,33 @@ La fin de tour d'un exécutant réveille le pilote avec le début de son rapport
 - `échec` : le pilote traite le rapport comme une preuve rouge.
 
 **La preuve rejouée.** Le pilote lance lui-même la commande de la rubrique Preuve dans le
-worktree de l'exécutant (son dossier, que donne `list_sessions`). Il la lance en
-arrière-plan si elle est longue, et garde le code de sortie et les dernières lignes. La
-parole de l'exécutant ne remplace jamais la preuve rejouée.
+worktree de la sous-session (son dossier, que donne `list_sessions`). Pour un exécutant
+dont la story a eu une acceptation, il lance aussi la commande d'un critère de la rubrique
+Critères, pour chaque critère qui a des cas. Il lance chaque commande en arrière-plan si
+elle est longue, et garde son code de sortie et ses dernières lignes. La parole de la
+sous-session ne remplace jamais la preuve rejouée.
 
 **La relecture.** Elle part à un sous-agent `Agent` neuf, jamais un fork : il ne reçoit pas
 la conversation. On lui donne :
 
 - le chemin du worktree et sa base, pour qu'il calcule le diff lui-même ;
 - le rowId de la story et la référence de sa spec, pour qu'il lise les critères que vise
-  la story et les refus de la spec (`scope`, hors périmètre et non-objectifs).
+  la story et les refus de la spec (`scope`, hors périmètre et non-objectifs) ;
+- la section « Ce que la consigne ne dit pas », qui ne va qu'à lui : les écarts au corps de
+  la story, les fichiers hors de sa liste, les tests retirés ou affaiblis, les cas
+  d'acceptation renommés ou supprimés (leurs titres d'origine, tirés de la note
+  « Acceptation : »), l'alignement sur l'existant que le corps de la story ne demande pas ;
+  puis, à la suite, ce que les relectures précédentes du run ont trouvé hors consigne.
 
 Il rend trois listes, sans avis :
 
 - les critères visés que le diff ne prouve pas ;
 - les refus que le diff touche ;
-- ce que la consigne ne dit pas : écarts au corps de la story, fichiers hors de sa liste,
-  tests retirés ou affaiblis.
+- ce que le diff fait de ce que la consigne ne dit pas, point par point.
 
-Le pilote n'ouvre pas le diff lui-même.
+Le pilote n'ouvre pas le diff lui-même. Il note la troisième liste, si elle n'est pas
+vide, sur la story par `note_add`, avec un résumé qui commence par « Hors consigne : » : ces
+notes, relues après un handoff, enrichissent la section du relecteur suivant.
 
 **La décision :**
 
@@ -188,18 +271,19 @@ elle libère sa place d'exécutant, et le pilote revient à l'étape 4.
 **Transmettre la PR**, c'est faire faire ce que la rubrique Livraison attribue. Le pilote
 donne à l'utilisateur ce qui lui revient : d'ordinaire la branche, le SHA, la commande de
 push et le nom de qui ouvre la PR. Il fournit le texte de la PR, qui porte la preuve
-rejouée (commande et résultat) et les listes du relecteur. Qui ouvre la PR la déclare
-aussitôt par `spec_pull_request_add` (`ticketRef`, `story`, `url`). La PR ouverte et
-déclarée, le pilote passe la story `review`.
+rejouée (commandes et résultats) et les listes du relecteur. Il y nomme les critères à
+recette humaine, et qui la fait et où elle se note selon la rubrique Recette humaine. Qui
+ouvre la PR la déclare aussitôt par `spec_pull_request_add` (`ticketRef`, `story`, `url`).
+La PR du code ouverte et déclarée, le pilote passe la story `review`.
 
 **La fusion constatée** se lit comme la rubrique Livraison le dit. À défaut :
-`git fetch`, puis le commit de l'exécutant est un ancêtre de la branche principale distante
-(fusion sans squash) ; sinon, le mot de l'utilisateur. Le pilote passe alors la story
-`done`. Il propose d'archiver la sous-session, ses serveurs arrêtés, et l'archive sur le mot
-de l'utilisateur. `done` libère les stories qui en dépendent : le pilote revient à
-l'étape 4.
+`git fetch`, puis le commit de la sous-session est un ancêtre de la branche principale
+distante (fusion sans squash) ; sinon, le mot de l'utilisateur. Pour la PR d'acceptation,
+le pilote lance alors l'exécutant (section 5). Pour la PR du code, il passe la story `done`.
+Il propose d'archiver la sous-session, ses serveurs arrêtés, et l'archive sur le mot de
+l'utilisateur. `done` libère les stories qui en dépendent : le pilote revient à l'étape 4.
 
-## 6. Les interventions
+## 7. Les interventions
 
 Chaque message de l'utilisateur pendant le run est une intervention : une réponse, un mot
 qui relance, une correction, un choix. Le pilote la note sur la story concernée par
@@ -207,7 +291,7 @@ qui relance, une correction, un choix. Le pilote la note sur la story concernée
 commence par « Intervention : ». Un message qui porte sur tout le run compte au nom du run.
 Le bilan les compte story par story. C'est un indicateur, sans objectif chiffré.
 
-## 7. Les bilans
+## 8. Les bilans
 
 **Le bilan d'étape** tombe quand plus rien ne peut partir : point d'arrêt devant, file
 humaine pleine, tout en vol attend l'utilisateur, ou lancement refusé. C'est un message à
@@ -234,11 +318,14 @@ Le détail donne :
 - les interventions, story par story ;
 - le coût, quand l'app le donne.
 
-## 8. Tenir sur la durée
+## 9. Tenir sur la durée
 
 - L'état du run vit dans Specter (statuts, notes, PR) et dans la liste des sous-sessions
   liées, pas dans la mémoire du pilote. Après un handoff ou un `/clear`, le pilote recalcule
-  l'ensemble (étape 2) et reprend avec `list_sessions` (`linked: true`).
+  l'ensemble (étape 2) et reprend avec `list_sessions` (`linked: true`). Une story
+  `in-progress` qui porte une note « Acceptation : » attend la fusion de sa PR
+  d'acceptation, ou, celle-ci constatée et sans exécutant lié, le lancement de son
+  exécutant, avec les titres de la note.
 - Le contexte du pilote reste petit, car un pilote inactif plus longtemps que le cache
   relit tout son contexte au prix fort. Il ne lit pas de code ni de longue sortie : une
   lecture longue part à un sous-agent.
