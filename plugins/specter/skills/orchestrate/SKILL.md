@@ -6,8 +6,9 @@ argument-hint: [nœud : SPEC-NNN/S<n> ou checkpoint]
 
 Le pilote est la session que l'utilisateur lance dans l'app desktop, dans le checkout
 principal du projet, sans worktree. Il lit Specter et le protocole du projet, réclame les
-stories, lance une sous-session par story (deux quand l'acceptation précède le code), rejoue la preuve, fait relire le diff, transmet
-la PR, écrit les statuts et les notes, puis rend le bilan. Il lance ses sous-sessions par
+stories, lance une sous-session par story (deux quand l'acceptation précède le code),
+rejoue la preuve, fait relire le diff, transmet la PR, écrit les statuts et les notes, puis
+rend le bilan. Il lance ses sous-sessions par
 `start_session`, qui n'existe que dans l'app : ailleurs, il le dit et ne lance pas de run.
 
 Ce que le pilote ne fait pas :
@@ -146,7 +147,7 @@ pilote la remplit ainsi :
   ou non-objectif, une ligne chacune, recopiée telle quelle sans sa raison ;
 - **les cas à réveiller** : les titres des cas en attente que la PR d'acceptation a
   fusionnés, critère par critère, tels que la sous-session d'acceptation les a rendus. Sans
-  acceptation, les deux lignes qui les portent tombent.
+  acceptation, les trois lignes qui les portent tombent.
 
 > Livre SPEC-NNN/S<n>. Lis la story par `story_get` (rowId <uuid>) et sa spec par
 > `spec_get`. Tu es l'exécutant : la story est déjà réclamée, ne touche ni à son statut, ni
@@ -156,7 +157,7 @@ pilote la remplit ainsi :
 > rubrique Preuve jusqu'au vert, et commite dans ton worktree.
 > La PR d'acceptation a déclaré ces cas en attente : <titres, critère par critère>.
 > Fais de chacun un test réel, sans changer son titre et sans en supprimer aucun, vert par
-> la commande d'un critère de la rubrique Critères.
+> la commande d'un critère, au sens que la rubrique Critères donne au vert.
 > Ne fais pas : <refus, un par ligne>.
 > Ne fusionne jamais. Ne pousse et n'ouvre de PR que si la rubrique Livraison te le confie.
 > Ne lance aucune sous-session.
@@ -174,13 +175,17 @@ relecteur (section 6).
 
 L'acceptation s'impose quand le protocole du dépôt a une rubrique Acceptation et que la
 section « Preuve » du corps de la story nomme un test pour au moins un de ses critères. Les
-critères à recette humaine n'ont pas de cas. Sur une story à plusieurs dépôts, elle se fait
-dans chaque dépôt dont le protocole a la rubrique et où vit le test d'un critère.
+critères à recette humaine n'ont pas de cas.
 
 Une sous-session d'acceptation, distincte de l'exécutant, écrit d'abord la preuve : une PR
-qui n'ajoute que des cas en attente, un par critère prouvé par un test, titrés de
-l'étiquette de la rubrique Critères, sans code de production. L'exécutant n'est lancé
-qu'après la fusion constatée de cette PR.
+qui n'ajoute que les cas en attente des critères prouvés par un test, un ou plusieurs par
+critère, chacun titré de l'étiquette de la rubrique Critères, sans code de production.
+L'exécutant n'est lancé qu'après la fusion constatée de cette PR.
+
+Sur une story à plusieurs dépôts, une sous-session d'acceptation part dans chaque dépôt dont
+le protocole a la rubrique et où vit le test d'un critère. Aucun exécutant de la story ne
+part, dans aucun dépôt, avant la fusion constatée de toutes ses PR d'acceptation : le code
+d'un dépôt peut servir un critère dont les cas vivent dans un autre.
 
 ### La consigne d'acceptation
 
@@ -189,10 +194,10 @@ qu'après la fusion constatée de cette PR.
 > touche ni à son statut, ni à la story, ni à la spec.
 > Prépare ton worktree selon la rubrique Environnement du protocole (`docs/workflow.md`,
 > section « Protocole de story »). Pour chaque critère dont la section « Preuve » de la
-> story nomme un test, déclare un cas en attente comme le dit la rubrique Acceptation, titré
-> de l'étiquette de la rubrique Critères. N'ajoute que ces cas : aucun code de production,
-> aucun autre test touché. Joue la commande de la rubrique Preuve jusqu'au vert, et commite
-> dans ton worktree.
+> story nomme un test, déclare ses cas en attente comme le dit la rubrique Acceptation,
+> chacun titré de l'étiquette de la rubrique Critères. N'ajoute que ces cas : aucun code de
+> production, aucun autre test touché. Joue la commande de la rubrique Preuve jusqu'au
+> vert, et commite dans ton worktree.
 > Ne fusionne jamais. Ne pousse et n'ouvre de PR que si la rubrique Livraison te le confie.
 > Ne lance aucune sous-session.
 > Pour une question que la story ne tranche pas, envoie-en une seule au pilote par
@@ -202,21 +207,31 @@ qu'après la fusion constatée de cette PR.
 > `échec <commande>`. Suivent la fin de la sortie de la preuve, en trois lignes, puis les
 > titres des cas, critère par critère.
 
-### Sa relecture et sa transmission
+### Sa preuve, sa relecture et sa transmission
 
-À la fin de la sous-session d'acceptation, le pilote rejoue la preuve et fait relire le diff
-comme pour un exécutant (section 6), mais le relecteur rend trois autres listes :
+À la fin de la sous-session d'acceptation, le pilote rejoue sa preuve dans son worktree : la
+commande de la rubrique Preuve, et la commande d'un critère de la rubrique Critères pour
+chaque critère qui a des cas. Il juge le résultat comme la rubrique Acceptation définit la
+preuve d'une PR d'acceptation : des cas collectés et en attente, pas une commande qui ne
+joue rien. Si le protocole ne le définit pas, le pilote l'a demandé avant de lancer
+(section 1).
+
+Il fait relire le diff comme pour un exécutant (section 6), mais le relecteur rend trois
+autres listes :
 
 - les critères prouvés par un test qui n'ont pas de cas ;
 - les cas dont le titre ne porte pas l'étiquette d'un critère de la story ;
-- ce qui n'est pas un cas en attente : code de production, corps de test, autre test touché.
+- ce qui n'est pas un cas en attente : code de production, corps de test, autre test
+  touché.
 
-La décision suit la même table, à une correction au plus. La PR d'acceptation se transmet
-comme celle du code et se déclare par `spec_pull_request_add` sur la story. Le pilote ne
-passe pas la story `review` pour elle : la story reste `in-progress`. Il note sur la story,
-par `note_add`, un résumé qui commence par « Acceptation : », avec l'URL de la PR et les
-titres des cas, critère par critère, dès la PR déclarée. À la fusion constatée de la PR d'acceptation, il lance
-l'exécutant, avec ces titres dans sa consigne.
+La troisième, si elle n'est pas vide, se note « Hors consigne : » comme celle d'un
+exécutant (section 6). La décision suit la même table, à une correction au plus. La PR
+d'acceptation se transmet comme celle du code et se déclare par `spec_pull_request_add` sur
+la story. Le pilote ne passe pas la story `review` pour elle : la story reste
+`in-progress`. Dès la PR déclarée, il note sur la story, par `note_add`, un résumé qui
+commence par « Acceptation : », avec l'URL de la PR et les titres des cas, critère par
+critère. À la fusion constatée de toutes les PR d'acceptation de la story, il lance son
+exécutant, ou ses exécutants, avec ces titres dans la consigne.
 
 ## 6. À chaque fin d'une sous-session
 
@@ -230,8 +245,10 @@ La fin de tour d'une sous-session réveille le pilote avec le début de son rapp
 **La preuve rejouée.** Le pilote lance lui-même la commande de la rubrique Preuve dans le
 worktree de la sous-session (son dossier, que donne `list_sessions`). Pour un exécutant
 dont la story a eu une acceptation, il lance aussi la commande d'un critère de la rubrique
-Critères, pour chaque critère qui a des cas. Il lance chaque commande en arrière-plan si
-elle est longue, et garde son code de sortie et ses dernières lignes. La parole de la
+Critères, pour chaque critère qui a des cas. Le vert d'un critère se juge comme la rubrique
+Critères le définit, pas au seul code de sortie : une commande qui n'attrape rien peut
+sortir sans erreur. Il lance chaque commande en arrière-plan si elle est longue, et garde
+son code de sortie et assez de ses dernières lignes pour juger le vert. La parole de la
 sous-session ne remplace jamais la preuve rejouée.
 
 **La relecture.** Elle part à un sous-agent `Agent` neuf, jamais un fork : il ne reçoit pas
@@ -245,6 +262,9 @@ la conversation. On lui donne :
   d'acceptation renommés ou supprimés (leurs titres d'origine, tirés de la note
   « Acceptation : »), l'alignement sur l'existant que le corps de la story ne demande pas ;
   puis, à la suite, ce que les relectures précédentes du run ont trouvé hors consigne.
+  Avant chaque relecture, le pilote relit pour cela les notes « Hors consigne : » de toutes
+  les stories du run par `note_list` (`entityType` `story`, `ref` la clé de la story), et
+  la note « Acceptation : » de la story relue.
 
 Il rend trois listes, sans avis :
 
@@ -253,8 +273,9 @@ Il rend trois listes, sans avis :
 - ce que le diff fait de ce que la consigne ne dit pas, point par point.
 
 Le pilote n'ouvre pas le diff lui-même. Il note la troisième liste, si elle n'est pas
-vide, sur la story par `note_add`, avec un résumé qui commence par « Hors consigne : » : ces
-notes, relues après un handoff, enrichissent la section du relecteur suivant.
+vide, sur la story relue par `note_add`, avec un résumé qui commence par
+« Hors consigne : ». Ces notes enrichissent la section du relecteur suivant, de cette
+story ou d'une autre du run.
 
 **La décision :**
 
@@ -323,9 +344,12 @@ Le détail donne :
 - L'état du run vit dans Specter (statuts, notes, PR) et dans la liste des sous-sessions
   liées, pas dans la mémoire du pilote. Après un handoff ou un `/clear`, le pilote recalcule
   l'ensemble (étape 2) et reprend avec `list_sessions` (`linked: true`). Une story
-  `in-progress` qui porte une note « Acceptation : » attend la fusion de sa PR
-  d'acceptation, ou, celle-ci constatée et sans exécutant lié, le lancement de son
+  `in-progress` qui porte une note « Acceptation : » attend la fusion de ses PR
+  d'acceptation, ou, celles-ci constatées et sans exécutant lié, le lancement de son
   exécutant, avec les titres de la note.
+- Ce que les relectures ont trouvé hors consigne ne vit pas dans la mémoire du pilote : il
+  le relit par `note_list` sur chaque story du run avant chaque relecture (section 6), et
+  rien n'est perdu au handoff.
 - Le contexte du pilote reste petit, car un pilote inactif plus longtemps que le cache
   relit tout son contexte au prix fort. Il ne lit pas de code ni de longue sortie : une
   lecture longue part à un sous-agent.
